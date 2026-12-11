@@ -17,4 +17,16 @@
     <XunitVersion>2.9.2</XunitVersion>
     <XunitRunnerVersion>2.8.2</XunitRunnerVersion>
   </PropertyGroup>
+  <!--
+    빌드 구성: Debug · Release · Build (dotnet build -c Build)
+      Build = Release처럼 최적화, 출력은 bin\Build\ 에 따로
+  -->
+  <PropertyGroup>
+    <Configurations>Debug;Release;Build</Configurations>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)' == 'Build'">
+    <Optimize>true</Optimize>
+    <DebugType>portable</DebugType>
+    <DefineConstants>$(DefineConstants);RELEASE;BUILD</DefineConstants>
+  </PropertyGroup>
 </Project>

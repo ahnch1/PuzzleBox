@@ -29,7 +29,7 @@
 
 ## 빌드/검증
 
-- dotnet build PuzzleBox.sln
+- dotnet build PuzzleBox.sln (구성: Debug · Release · Build, 예: dotnet build -c Build → bin\Build\)
 - dotnet test tests/PuzzleBox.Core.Tests
 
 ## 주의
