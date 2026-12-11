@@ -1,0 +1,27 @@
+{
+    "version": "0.2.0",
+    "configurations": [
+        {
+            "name": "PuzzleBox (Debug)",
+            "type": "coreclr",
+            "request": "launch",
+            "preLaunchTask": "build: Debug",
+            "program": "${workspaceFolder}/src/PuzzleBox.Windows/bin/Debug/net8.0-windows/puzzlebox.exe",
+            "args": [],
+            "cwd": "${workspaceFolder}/src/PuzzleBox.Windows/bin/Debug/net8.0-windows",
+            "console": "internalConsole",
+            "stopAtEntry": false
+        },
+        {
+            "name": "PuzzleBox (Build)",
+            "type": "coreclr",
+            "request": "launch",
+            "preLaunchTask": "build: Build",
+            "program": "${workspaceFolder}/src/PuzzleBox.Windows/bin/Build/net8.0-windows/puzzlebox.exe",
+            "args": [],
+            "cwd": "${workspaceFolder}/src/PuzzleBox.Windows/bin/Build/net8.0-windows",
+            "console": "internalConsole",
+            "stopAtEntry": false
+        }
+    ]
+}
