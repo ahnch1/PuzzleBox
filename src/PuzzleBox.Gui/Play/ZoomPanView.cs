@@ -18,6 +18,8 @@ public sealed class ZoomPanView : Control
     readonly Imaging.ScaledImageCache _cache = new();
 
     public event Action<PointF>? ImageClicked;
+    /// <summary>오른쪽 클릭 (끌지 않았을 때): 깃발 등</summary>
+    public event Action<PointF>? ImageRightClicked;
     public event Action<Graphics>? PaintOverlay;
     /// <summary>확대 · 이동이 바뀜 (두 그림 맞춰 움직이기)</summary>
     public event Action? ViewChanged;
@@ -112,11 +114,13 @@ public sealed class ZoomPanView : Control
     {
         base.OnMouseUp(e);
         if (_stroke) { _stroke = false; StrokeEnd?.Invoke(); return; }
-        bool click = _pressed && !_dragging && e.Button == MouseButtons.Left;
+        bool click = _pressed && !_dragging;
         _pressed = _dragging = false;
         if (!click || _image == null) return;
         var p = ToImage(e.Location);
-        if (p.X >= 0 && p.Y >= 0 && p.X < _image.Width && p.Y < _image.Height) ImageClicked?.Invoke(p);
+        if (p.X < 0 || p.Y < 0 || p.X >= _image.Width || p.Y >= _image.Height) return;
+        if (e.Button == MouseButtons.Left) ImageClicked?.Invoke(p);
+        else if (e.Button == MouseButtons.Right) ImageRightClicked?.Invoke(p);
     }
 
     protected override void OnMouseWheel(MouseEventArgs e)

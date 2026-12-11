@@ -1,12 +1,10 @@
-using PuzzleBox.Gui.Imaging;
-
-namespace PuzzleBox.Maze.Gui;
+namespace PuzzleBox.Gui.Imaging;
 
 /// <summary>
-/// 실루엣 모양 미로용 칸 마스크 (기획서 3.10). 투명 배경이 있으면 불투명한 곳,
-/// 없으면 테두리 색(배경)과 다른 곳을 그림으로 봄. 칸의 절반 이상이 그림이면 미로 칸
+/// 그림 모양 칸 마스크 (미로: 실루엣 모양 미로, 지뢰찾기: 그림 모양 지뢰). 투명 배경이 있으면 불투명한 곳,
+/// 없으면 테두리 색(배경)과 다른 곳을 그림으로 봄. 칸의 절반 이상이 그림이면 true
 /// </summary>
-public static class MazeShape
+public static class ShapeMask
 {
     public static bool[] Build(Bitmap image, int columns, int rows)
     {

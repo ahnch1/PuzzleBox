@@ -2,6 +2,7 @@ using System.Text.Json.Nodes;
 using PuzzleBox.Core.Grid;
 using PuzzleBox.Core.Model;
 using PuzzleBox.Gui.Editor;
+using PuzzleBox.Gui.Imaging;
 
 namespace PuzzleBox.Maze.Gui;
 
@@ -66,7 +67,7 @@ public sealed class MazeOptionsEditor : ModeOptionsEditor
     bool[]? BuildMask()
     {
         using var image = AnswerProvider?.Invoke() ?? ImageProvider?.Invoke();
-        return image == null ? null : MazeShape.Build(image, (int)_cols.Value, (int)_rows.Value);
+        return image == null ? null : ShapeMask.Build(image, (int)_cols.Value, (int)_rows.Value);
     }
 
     void ShowShapeInfo()
@@ -98,7 +99,7 @@ public sealed class MazeOptionsEditor : ModeOptionsEditor
     public override JsonObject SaveOptions()
     {
         string? mask = null;
-        if (_shape.Checked && BuildMask() is { } cells) mask = MazeMask.Encode(cells);
+        if (_shape.Checked && BuildMask() is { } cells) mask = CellMask.Encode(cells);
         return new MazeOptions((int)_cols.Value, (int)_rows.Value, _shape.Checked, mask, _trail.Checked, (int)_radius.Value).ToJson();
     }
 

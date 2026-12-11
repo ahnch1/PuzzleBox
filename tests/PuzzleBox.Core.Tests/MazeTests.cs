@@ -1,3 +1,4 @@
+using PuzzleBox.Core.Grid;
 using PuzzleBox.Maze;
 
 namespace PuzzleBox.Core.Tests;
@@ -46,8 +47,8 @@ public class MazeTests
     public void Mask_RoundTrip()
     {
         var cells = Enumerable.Range(0, 403).Select(i => i % 3 == 0).ToArray();
-        Assert.Equal(cells, MazeMask.Decode(MazeMask.Encode(cells), 403));
-        Assert.Null(MazeMask.Decode(MazeMask.Encode(cells), 500));
+        Assert.Equal(cells, CellMask.Decode(CellMask.Encode(cells), 403));
+        Assert.Null(CellMask.Decode(CellMask.Encode(cells), 500));
     }
 
     [Fact]

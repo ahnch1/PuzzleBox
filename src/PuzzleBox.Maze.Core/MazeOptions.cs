@@ -1,4 +1,5 @@
 using System.Text.Json.Nodes;
+using PuzzleBox.Core.Grid;
 using PuzzleBox.Core.Storage;
 
 namespace PuzzleBox.Maze;
@@ -17,7 +18,7 @@ public sealed record MazeOptions(
     public bool[]? ActiveCells()
     {
         if (!SilhouetteShape || Mask == null) return null;
-        var cells = MazeMask.Decode(Mask, Columns * Rows);
+        var cells = CellMask.Decode(Mask, Columns * Rows);
         return cells != null && cells.Count(c => c) >= 16 ? cells : null;
     }
 
@@ -32,29 +33,5 @@ public sealed record MazeOptions(
             Rows = Math.Clamp(o.Rows, MinSize, MaxSize),
             TrailRadius = Math.Clamp(o.TrailRadius, 0, 5),
         };
-    }
-}
-
-/// <summary>칸 마스크 ↔ base64 비트열</summary>
-public static class MazeMask
-{
-    public static string Encode(bool[] cells)
-    {
-        var bytes = new byte[(cells.Length + 7) / 8];
-        for (int i = 0; i < cells.Length; i++) if (cells[i]) bytes[i >> 3] |= (byte)(1 << (i & 7));
-        return Convert.ToBase64String(bytes);
-    }
-
-    public static bool[]? Decode(string text, int count)
-    {
-        try
-        {
-            var bytes = Convert.FromBase64String(text);
-            if (bytes.Length != (count + 7) / 8) return null;
-            var cells = new bool[count];
-            for (int i = 0; i < count; i++) cells[i] = (bytes[i >> 3] & (1 << (i & 7))) != 0;
-            return cells;
-        }
-        catch (FormatException) { return null; }
     }
 }
