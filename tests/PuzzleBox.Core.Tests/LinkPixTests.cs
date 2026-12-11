@@ -15,7 +15,7 @@ public class LinkPixTests
         var p = LinkPixPuzzle.Generate(grid, colors, 6, 7);
         Assert.True(p.IsValid);
         Assert.All(p.Paths, path => Assert.InRange(path.Length, 1, 6));
-        Assert.Equal(p.Paths.Sum(x => x.Length), 80);
+        Assert.Equal(80, p.Paths.Sum(x => x.Length));
     }
 
     [Fact]

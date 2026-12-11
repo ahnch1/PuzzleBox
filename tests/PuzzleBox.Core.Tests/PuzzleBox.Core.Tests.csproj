@@ -27,5 +27,6 @@
     <ProjectReference Include="..\..\src\PuzzleBox.Jigsaw.Core\PuzzleBox.Jigsaw.Core.csproj" />
     <ProjectReference Include="..\..\src\PuzzleBox.Picross.Core\PuzzleBox.Picross.Core.csproj" />
     <ProjectReference Include="..\..\src\PuzzleBox.LinkPix.Core\PuzzleBox.LinkPix.Core.csproj" />
+    <ProjectReference Include="..\..\src\PuzzleBox.Territory.Core\PuzzleBox.Territory.Core.csproj" />
   </ItemGroup>
 </Project>
