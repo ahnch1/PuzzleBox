@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    공용 GUI 라이브러리 (Windows · WinForms): 셸과 퍼즐 종류별 *.Gui가 함께 쓰는 계약 · 테마 · 부품
+      IPuzzleModule   퍼즐 종류 하나를 셸에 붙이는 진입점 (종류별 *.Gui가 하나씩 구현 → 셸이 자동 검색)
+      IPuzzlePage     메인 창 가운데에 들어가는 플레이 화면
+      PlaceholderPage 아직 구현하지 않은 종류의 임시 화면
+      Theme           공용 색 · 글꼴
+    여러 종류가 쓰는 화면 부품(이미지 캔버스, 확대 · 이동 등)은 여기에 추가한다.
+  -->
+  <PropertyGroup>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <UseWindowsForms>true</UseWindowsForms>
+    <RootNamespace>PuzzleBox.Gui</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\PuzzleBox.Core\PuzzleBox.Core.csproj" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    회전 퍼즐 화면 (Windows · WinForms, 엔진은 PuzzleBox.Rotation.Core)
+      RotationModule    셸에 붙이는 진입점 (IPuzzleModule, 셸이 자동 검색)
+      RotationPage      플레이 화면 (IPuzzlePage)
+  -->
+  <PropertyGroup>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <UseWindowsForms>true</UseWindowsForms>
+    <RootNamespace>PuzzleBox.Rotation.Gui</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Using Include="PuzzleBox.Gui" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\PuzzleBox.Rotation.Core\PuzzleBox.Rotation.Core.csproj" />
+    <ProjectReference Include="..\PuzzleBox.Gui\PuzzleBox.Gui.csproj" />
+  </ItemGroup>
+</Project>

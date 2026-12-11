@@ -1,0 +1,17 @@
+using System.Text.Json.Nodes;
+
+namespace PuzzleBox.Core.Model;
+
+/// <summary>진행 파일 (기획서 6.2): 퍼즐 하나의 플레이 상태. 종류별 상태는 State(JSON)에.</summary>
+public sealed class ProgressDocument
+{
+    public int Format { get; set; } = 1;
+    public required Guid PuzzleId { get; set; }
+    public required string ModeId { get; set; }
+    public int Moves { get; set; }
+    public TimeSpan Elapsed { get; set; }
+    public bool Completed { get; set; }
+    public DateTimeOffset Saved { get; set; } = DateTimeOffset.Now;
+    /// <summary>종류별 상태 (배치 · 회전, 칠한 칸, 연 칸, 경로 …)</summary>
+    public JsonObject State { get; set; } = new();
+}

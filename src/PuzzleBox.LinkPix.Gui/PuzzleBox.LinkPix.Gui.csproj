@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    같은 값 연결 화면 (Windows · WinForms, 엔진은 PuzzleBox.LinkPix.Core)
+      LinkPixModule    셸에 붙이는 진입점 (IPuzzleModule, 셸이 자동 검색)
+      LinkPixPage      플레이 화면 (IPuzzlePage)
+  -->
+  <PropertyGroup>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <UseWindowsForms>true</UseWindowsForms>
+    <RootNamespace>PuzzleBox.LinkPix.Gui</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Using Include="PuzzleBox.Gui" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\PuzzleBox.LinkPix.Core\PuzzleBox.LinkPix.Core.csproj" />
+    <ProjectReference Include="..\PuzzleBox.Gui\PuzzleBox.Gui.csproj" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    공용 퍼즐 엔진 (UI 무관, net8.0 → Windows · Android 모두 사용)
+      Modes/     IPuzzleMode: 퍼즐 종류 하나를 나타내는 계약 (종류별 *.Core 가 구현)
+      Model/     퍼즐 파일 · 진행 파일 모델, 실루엣 설정
+      Grid/      격자 분할 (타일 위치 · 픽셀 영역)
+      Storage/   퍼즐 파일 저장/불러오기 (AES-256-GCM 암호화 + zip), 진행 파일 (JSON)
+      SeededRandom  플랫폼과 무관하게 같은 시드 → 같은 결과
+    여러 퍼즐 종류가 함께 쓰는 기능만 여기에 둔다. 한 종류만 쓰는 기능은 그 종류의 *.Core 안에.
+  -->
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <RootNamespace>PuzzleBox.Core</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="PuzzleBox.Core.Tests" />
+  </ItemGroup>
+</Project>

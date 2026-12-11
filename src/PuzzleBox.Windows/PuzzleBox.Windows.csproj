@@ -1,0 +1,42 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    Windows 실행 파일 (셸): 메인 창 · 탐색 막대 · 퍼즐 파일 열기 · 진행 자동 저장
+      퍼즐 종류는 아래 ProjectReference 로 붙인다 → 실행 폴더의 PuzzleBox.*.Gui.dll 에서 IPuzzleModule 자동 검색
+      (새 종류 추가: src/PuzzleBox.<종류>.Core · .Gui 만들고 여기에 .Gui 참조 한 줄)
+  -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <UseWindowsForms>true</UseWindowsForms>
+    <AssemblyName>puzzlebox</AssemblyName>
+    <RootNamespace>PuzzleBox.Windows</RootNamespace>
+    <PlatformTarget>x64</PlatformTarget>
+    <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Using Include="PuzzleBox.Gui" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\PuzzleBox.Core\PuzzleBox.Core.csproj" />
+    <ProjectReference Include="..\PuzzleBox.Gui\PuzzleBox.Gui.csproj" />
+  </ItemGroup>
+
+  <!-- 퍼즐 종류 (기획서 3장 순서) -->
+  <ItemGroup>
+    <ProjectReference Include="..\PuzzleBox.Rotation.Gui\PuzzleBox.Rotation.Gui.csproj" />
+    <ProjectReference Include="..\PuzzleBox.Sliding.Gui\PuzzleBox.Sliding.Gui.csproj" />
+    <ProjectReference Include="..\PuzzleBox.Jigsaw.Gui\PuzzleBox.Jigsaw.Gui.csproj" />
+    <ProjectReference Include="..\PuzzleBox.Picross.Gui\PuzzleBox.Picross.Gui.csproj" />
+    <ProjectReference Include="..\PuzzleBox.LinkPix.Gui\PuzzleBox.LinkPix.Gui.csproj" />
+    <ProjectReference Include="..\PuzzleBox.HiddenObject.Gui\PuzzleBox.HiddenObject.Gui.csproj" />
+    <ProjectReference Include="..\PuzzleBox.SpotDiff.Gui\PuzzleBox.SpotDiff.Gui.csproj" />
+    <ProjectReference Include="..\PuzzleBox.Minesweeper.Gui\PuzzleBox.Minesweeper.Gui.csproj" />
+    <ProjectReference Include="..\PuzzleBox.Territory.Gui\PuzzleBox.Territory.Gui.csproj" />
+    <ProjectReference Include="..\PuzzleBox.Maze.Gui\PuzzleBox.Maze.Gui.csproj" />
+  </ItemGroup>
+
+  <!-- setting 폴더를 exe 옆으로 복사 -->
+  <Import Project="$(PbRoot)build\AppFiles.targets" />
+</Project>

@@ -1,0 +1,21 @@
+using PuzzleBox.Core.Model;
+
+namespace PuzzleBox.Gui;
+
+/// <summary>메인 창 가운데에 들어가는 퍼즐 종류별 화면</summary>
+public interface IPuzzlePage
+{
+    /// <summary>화면 컨트롤 (보통 this)</summary>
+    Control View { get; }
+    /// <summary>이 화면이 활성일 때 메인 메뉴에 추가할 항목</summary>
+    ToolStripItem[] Menus { get; }
+    /// <summary>화면에 보일 때마다</summary>
+    void Activate();
+    /// <summary>퍼즐 열기 (progress가 있으면 이어 하기)</summary>
+    void OpenPuzzle(PuzzleDocument puzzle, ProgressDocument? progress);
+    /// <summary>자동 저장용 현재 진행 상태 (열린 퍼즐이 없으면 null)</summary>
+    ProgressDocument? CaptureProgress();
+    /// <summary>창을 닫아도 되는지</summary>
+    bool ConfirmClose();
+    void Shutdown();
+}
