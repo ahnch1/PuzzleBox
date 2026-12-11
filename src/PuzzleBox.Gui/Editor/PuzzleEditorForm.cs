@@ -95,6 +95,7 @@ public sealed partial class PuzzleEditorForm : Form
         _options.Changed += () => _preview.Grid = _options.PreviewGrid;
         _options.SetImageSize(Preset);
         _options.ImageProvider = () => _original == null ? null : Imaging.ImageTools.Crop(_original, Preset, _preview.View);
+        _options.AnswerProvider = () => _answer == null ? null : Imaging.ImageTools.Crop(_answer, Preset, AnswerView);
         _optionsHost.Controls.Add(_options);
         _preview.Grid = _options.PreviewGrid;
     }

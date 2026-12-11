@@ -21,5 +21,6 @@
     <ProjectReference Include="..\..\src\PuzzleBox.Rotation.Core\PuzzleBox.Rotation.Core.csproj" />
     <ProjectReference Include="..\..\src\PuzzleBox.Sliding.Core\PuzzleBox.Sliding.Core.csproj" />
     <ProjectReference Include="..\..\src\PuzzleBox.HiddenObject.Core\PuzzleBox.HiddenObject.Core.csproj" />
+    <ProjectReference Include="..\..\src\PuzzleBox.SpotDiff.Core\PuzzleBox.SpotDiff.Core.csproj" />
   </ItemGroup>
 </Project>

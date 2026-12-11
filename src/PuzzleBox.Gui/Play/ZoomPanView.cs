@@ -17,6 +17,15 @@ public sealed class ZoomPanView : Control
 
     public event Action<PointF>? ImageClicked;
     public event Action<Graphics>? PaintOverlay;
+    /// <summary>확대 · 이동이 바뀜 (두 그림 맞춰 움직이기)</summary>
+    public event Action? ViewChanged;
+
+    /// <summary>확대 · 위치 (다른 보기와 맞출 때). 설정해도 ViewChanged는 일어나지 않음</summary>
+    public (double Zoom, PointF Offset) ViewState
+    {
+        get => (_zoom, _offset);
+        set { _zoom = Math.Clamp(value.Zoom, 1, MaxZoom); _offset = value.Offset; Clamp(); Invalidate(); }
+    }
 
     public ZoomPanView()
     {
@@ -38,6 +47,7 @@ public sealed class ZoomPanView : Control
             _offset = new PointF((float)(Width - _image.Width * _fit) / 2, (float)(Height - _image.Height * _fit) / 2);
         }
         Invalidate();
+        ViewChanged?.Invoke();
     }
 
     public PointF ToScreen(double x, double y) => new((float)(x * ViewScale + _offset.X), (float)(y * ViewScale + _offset.Y));
@@ -50,6 +60,7 @@ public sealed class ZoomPanView : Control
         _offset = new PointF((float)(Width / 2.0 - x * ViewScale), (float)(Height / 2.0 - y * ViewScale));
         Clamp();
         Invalidate();
+        ViewChanged?.Invoke();
     }
 
     protected override void OnResize(EventArgs e) { base.OnResize(e); ResetView(); }
@@ -84,6 +95,7 @@ public sealed class ZoomPanView : Control
         _last = e.Location;
         Clamp();
         Invalidate();
+        ViewChanged?.Invoke();
     }
 
     protected override void OnMouseUp(MouseEventArgs e)
@@ -105,6 +117,7 @@ public sealed class ZoomPanView : Control
         _offset = new PointF((float)(e.X - before.X * ViewScale), (float)(e.Y - before.Y * ViewScale));
         Clamp();
         Invalidate();
+        ViewChanged?.Invoke();
     }
 
     /// <summary>그림이 화면 밖으로 다 나가지 않게 (작으면 가운데)</summary>

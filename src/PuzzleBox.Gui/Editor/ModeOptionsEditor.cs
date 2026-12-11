@@ -19,6 +19,8 @@ public abstract class ModeOptionsEditor : UserControl
 
     /// <summary>지금 자르기로 만든 퍼즐 이미지 (고정 크기, 받은 쪽이 Dispose). 원본이 없으면 null</summary>
     public Func<Bitmap?>? ImageProvider { get; set; }
+    /// <summary>지금 자르기 · 위치 보정으로 만든 답안 이미지 (고정 크기, 받은 쪽이 Dispose). 답안이 없으면 null</summary>
+    public Func<Bitmap?>? AnswerProvider { get; set; }
 
     /// <summary>종류별 자산 (아이템 이미지 등). 이름은 "모드Id/…" 형태 — 저장할 때 퍼즐 파일에 들어감</summary>
     public virtual IReadOnlyDictionary<string, byte[]> SaveAssets() => new Dictionary<string, byte[]>();
