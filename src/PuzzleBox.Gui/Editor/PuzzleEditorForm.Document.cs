@@ -73,6 +73,9 @@ public sealed partial class PuzzleEditorForm
             if (_answer != null)
                 using (var answer = ImageTools.Crop(_answer, preset, AnswerView)) doc.Assets[AssetNames.Answer] = ImageTools.ToPng(answer);
             else doc.Assets.Remove(AssetNames.Answer);
+            // 종류별 자산 ("모드Id/…"): 지난 것을 지우고 지금 것으로
+            foreach (var key in doc.Assets.Keys.Where(k => k.Contains('/')).ToList()) doc.Assets.Remove(key);
+            foreach (var (key, bytes) in _options.SaveAssets()) doc.Assets[key] = bytes;
         }
         finally { Cursor = Cursors.Default; }
         _editing = doc;
@@ -139,6 +142,7 @@ public sealed partial class PuzzleEditorForm
         {
             _mode.SelectedIndex = idx;
             SwitchMode(doc.ModeData);
+            _options?.LoadAssets(doc.Assets);
         }
         UpdateFileLabel();
     }

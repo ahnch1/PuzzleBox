@@ -16,4 +16,11 @@ public abstract class ModeOptionsEditor : UserControl
     public abstract GridSize? PreviewGrid { get; }
     /// <summary>이미지 크기가 바뀌었을 때 (타일 크기 안내 등)</summary>
     public virtual void SetImageSize(ImagePreset preset) { }
+
+    /// <summary>지금 자르기로 만든 퍼즐 이미지 (고정 크기, 받은 쪽이 Dispose). 원본이 없으면 null</summary>
+    public Func<Bitmap?>? ImageProvider { get; set; }
+
+    /// <summary>종류별 자산 (아이템 이미지 등). 이름은 "모드Id/…" 형태 — 저장할 때 퍼즐 파일에 들어감</summary>
+    public virtual IReadOnlyDictionary<string, byte[]> SaveAssets() => new Dictionary<string, byte[]>();
+    public virtual void LoadAssets(IReadOnlyDictionary<string, byte[]> assets) { }
 }

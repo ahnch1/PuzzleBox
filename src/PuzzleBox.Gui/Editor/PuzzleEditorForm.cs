@@ -94,6 +94,7 @@ public sealed partial class PuzzleEditorForm : Form
         _options.LoadOptions(data ?? new System.Text.Json.Nodes.JsonObject());   // 빈 값 → 종류별 기본값
         _options.Changed += () => _preview.Grid = _options.PreviewGrid;
         _options.SetImageSize(Preset);
+        _options.ImageProvider = () => _original == null ? null : Imaging.ImageTools.Crop(_original, Preset, _preview.View);
         _optionsHost.Controls.Add(_options);
         _preview.Grid = _options.PreviewGrid;
     }

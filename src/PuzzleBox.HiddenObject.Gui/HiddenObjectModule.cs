@@ -1,4 +1,5 @@
 using PuzzleBox.Core.Modes;
+using PuzzleBox.Gui.Editor;
 
 namespace PuzzleBox.HiddenObject.Gui;
 
@@ -8,5 +9,6 @@ public sealed class HiddenObjectModule : IPuzzleModule
     public IPuzzleMode Mode { get; } = new HiddenObjectMode();
     public string Glyph => "⌕";
     public Color Accent => Color.FromArgb(64, 160, 196);
-    public IPuzzlePage CreatePage() => new HiddenObjectPage(Mode, Accent);
+    public IPuzzlePage CreatePage() => new HiddenObjectPage();
+    public ModeOptionsEditor? CreateOptionsEditor() => new HiddenOptionsEditor();
 }
