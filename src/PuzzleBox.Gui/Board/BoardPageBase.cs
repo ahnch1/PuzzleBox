@@ -16,12 +16,13 @@ public abstract class BoardPageBase : UserControl, IPuzzlePage
     readonly Label _empty = new() { Dock = DockStyle.Fill, TextAlign = ContentAlignment.MiddleCenter, Font = Theme.TitleFont, ForeColor = Theme.Muted };
     readonly System.Windows.Forms.Timer _clock = new() { Interval = 1000 };
     readonly ToolStripMenuItem _miUndo, _miCorrect, _miGuide, _miOriginal;
-    Bitmap? _original, _answer;
+    Bitmap? _display, _answer;
     TimeSpan _elapsed;
     bool _completed;
 
     protected PuzzleDocument? Puzzle { get; private set; }
-    protected Bitmap? OriginalImage => _original;
+    /// <summary>플레이어가 보는 그림 (답안이 있으면 실루엣, 없으면 원본)</summary>
+    protected Bitmap? DisplayImage => _display;
     public bool IsCompleted => _completed;
 
     protected BoardPageBase(string emptyText)
@@ -73,17 +74,26 @@ public abstract class BoardPageBase : UserControl, IPuzzlePage
 
     public void OpenPuzzle(PuzzleDocument puzzle, ProgressDocument? progress)
     {
-        _original?.Dispose(); _answer?.Dispose();
-        _original = _answer = null;
+        _display?.Dispose(); _answer?.Dispose();
+        _display = _answer = null;
         if (!puzzle.Assets.TryGetValue(AssetNames.Original, out var png))
         {
             MessageBox.Show("퍼즐에 원본 이미지가 없습니다.", Text, MessageBoxButtons.OK, MessageBoxIcon.Warning);
             return;
         }
-        _original = ImageTools.Load(png);
-        if (puzzle.Assets.TryGetValue(AssetNames.Answer, out var ans)) _answer = ImageTools.Load(ans);
+        Cursor = Cursors.WaitCursor;
+        try
+        {
+            using var original = ImageTools.Load(png);
+            if (puzzle.Assets.TryGetValue(AssetNames.Answer, out var ans)) _answer = ImageTools.Load(ans);
+            // 답안이 있으면 원본은 실루엣으로 (기획서 4)
+            _display = _answer != null && puzzle.Silhouette.Kind != SilhouetteKind.None
+                ? Silhouette.Render(original, puzzle.Silhouette)
+                : new Bitmap(original);
+        }
+        finally { Cursor = Cursors.Default; }
         Puzzle = puzzle;
-        Board.SetImages(_original, _answer);
+        Board.SetImages(_display, _answer);
 
         bool resumed = progress is { Completed: false } && progress.PuzzleId == puzzle.Id && Restore(puzzle, progress.State);
         if (!resumed) StartNew(puzzle, puzzle.Seed);
@@ -154,7 +164,7 @@ public abstract class BoardPageBase : UserControl, IPuzzlePage
 
     protected override void Dispose(bool disposing)
     {
-        if (disposing) { _clock.Dispose(); _original?.Dispose(); _answer?.Dispose(); }
+        if (disposing) { _clock.Dispose(); _display?.Dispose(); _answer?.Dispose(); }
         base.Dispose(disposing);
     }
 }

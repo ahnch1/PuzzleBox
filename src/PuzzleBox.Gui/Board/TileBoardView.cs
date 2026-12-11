@@ -9,6 +9,7 @@ namespace PuzzleBox.Gui.Board;
 ///   자리마다 TileAt(자리) → (타일 번호, 시계 방향 90° 횟수)를 그 자리에 그림
 ///   탭(클릭) → CellClicked, 끌어서 다른 칸에 놓기 → CellDragged
 ///   보기: 제자리 표시, 반투명 가이드, 원본 보기, 자리별 답안 공개, 완성
+///   답안 공개 · 완성은 실루엣에서 답안으로 서서히 번짐 (기획서 4.3)
 /// 그리기 속도를 위해 화면 크기로 줄인 이미지를 캐시해 1:1로 잘라 그린다.
 /// </summary>
 public sealed class TileBoardView : Control
@@ -20,6 +21,10 @@ public sealed class TileBoardView : Control
     int _down = -1, _hover = -1;
     Point _downPt, _dragPt;
     bool _dragging;
+    float[]? _alpha;                  // 자리별 답안 공개 정도 (0~1, 애니메이션)
+    float _completeAlpha;
+    readonly System.Windows.Forms.Timer _anim = new() { Interval = 30 };
+    const float FadeStep = 0.07f;
 
     public Func<int, (int Tile, int Turn)> TileAt { get; set; } = p => (p, 0);
     public Func<int, bool> IsCorrect { get; set; } = _ => false;
@@ -45,15 +50,18 @@ public sealed class TileBoardView : Control
         SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.UserPaint | ControlStyles.ResizeRedraw | ControlStyles.Selectable, true);
         BackColor = Theme.Surface;
         Dock = DockStyle.Fill;
+        _anim.Tick += (_, _) => Animate();
     }
 
-    public GridSize Grid { get => _grid; set { _grid = value; Invalidate(); } }
+    public GridSize Grid { get => _grid; set { _grid = value; _alpha = null; Invalidate(); } }
 
     /// <summary>표시할 이미지 (원본 · 답안). 소유권은 호출한 쪽</summary>
     public void SetImages(Bitmap? image, Bitmap? answer)
     {
         _image = image; _answer = answer;
         _completed = false;
+        _completeAlpha = 0;
+        _alpha = null;
         RebuildCache();
     }
 
@@ -101,11 +109,10 @@ public sealed class TileBoardView : Control
         g.InterpolationMode = InterpolationMode.NearestNeighbor;
         g.PixelOffsetMode = PixelOffsetMode.Half;
 
-        if (_completed || _showOriginal)
-        {
-            g.DrawImageUnscaled(_completed && _scaledAnswer != null ? _scaledAnswer : _scaled, _area.Location);
-            return;
-        }
+        if (_showOriginal && !_completed) { g.DrawImageUnscaled(_scaled, _area.Location); return; }
+        var full = _scaledAnswer ?? _scaled;
+        if (_completeAlpha >= 1) { g.DrawImageUnscaled(full, _area.Location); return; }
+        EnsureAlpha();
 
         using (var empty = new SolidBrush(Color.FromArgb(40, 40, 52))) g.FillRectangle(empty, _area);
         for (int pos = 0; pos < _grid.Count; pos++)
@@ -144,16 +151,59 @@ public sealed class TileBoardView : Control
             using var border = new Pen(Color.White, 2);
             g.DrawRectangle(border, r);
         }
+
+        if (_completeAlpha > 0) DrawFaded(g, full, _area, new Rectangle(Point.Empty, full.Size), _completeAlpha);
+    }
+
+    /// <summary>복원한 상태는 애니메이션 없이 바로</summary>
+    void EnsureAlpha()
+    {
+        if (_alpha != null && _alpha.Length == _grid.Count) return;
+        _alpha = new float[_grid.Count];
+        for (int i = 0; i < _alpha.Length; i++) _alpha[i] = RevealAnswer(i) ? 1 : 0;
+        _completeAlpha = _completed ? 1 : 0;
+    }
+
+    protected override void OnInvalidated(InvalidateEventArgs e)
+    {
+        base.OnInvalidated(e);
+        if (!_anim.Enabled && !DesignMode) _anim.Start();
+    }
+
+    /// <summary>공개 정도를 목표(공개 여부)로 한 단계씩. 다 맞으면 멈춤</summary>
+    void Animate()
+    {
+        if (_scaled == null || _alpha == null || _alpha.Length != _grid.Count) { _anim.Stop(); return; }
+        bool changed = false;
+        for (int i = 0; i < _alpha.Length; i++) changed |= Step(ref _alpha[i], RevealAnswer(i) ? 1 : 0);
+        changed |= Step(ref _completeAlpha, _completed ? 1 : 0);
+        if (changed) base.Invalidate(); else _anim.Stop();
+    }
+
+    static bool Step(ref float v, float target)
+    {
+        if (v == target) return false;
+        v = v < target ? Math.Min(target, v + FadeStep) : Math.Max(target, v - FadeStep);
+        return true;
+    }
+
+    static void DrawFaded(Graphics g, Image img, Rectangle dest, Rectangle src, float alpha)
+    {
+        using var ia = new System.Drawing.Imaging.ImageAttributes();
+        ia.SetColorMatrix(new System.Drawing.Imaging.ColorMatrix { Matrix33 = alpha });
+        g.DrawImage(img, dest, src.X, src.Y, src.Width, src.Height, GraphicsUnit.Pixel, ia);
     }
 
     /// <summary>자리 pos의 타일을 dest에 (회전 적용). 답안 공개 자리는 그 자리의 답안</summary>
     void DrawCell(Graphics g, int pos, Rectangle dest)
     {
-        if (_scaledAnswer != null && RevealAnswer(pos))
-        {
-            g.DrawImage(_scaledAnswer, dest, SourceRect(pos), GraphicsUnit.Pixel);
-            return;
-        }
+        float a = _scaledAnswer != null && _alpha != null && pos < _alpha.Length ? _alpha[pos] : 0;
+        if (a < 1) DrawTile(g, pos, dest);
+        if (a > 0) DrawFaded(g, _scaledAnswer!, dest, SourceRect(pos), a);   // 답안은 자리 기준
+    }
+
+    void DrawTile(Graphics g, int pos, Rectangle dest)
+    {
         var (tile, turn) = TileAt(pos);
         var src = SourceRect(tile);
         if (turn == 0) { g.DrawImage(_scaled!, dest, src, GraphicsUnit.Pixel); return; }
@@ -204,7 +254,7 @@ public sealed class TileBoardView : Control
 
     protected override void Dispose(bool disposing)
     {
-        if (disposing) { _scaled?.Dispose(); _scaledAnswer?.Dispose(); }
+        if (disposing) { _anim.Dispose(); _scaled?.Dispose(); _scaledAnswer?.Dispose(); }
         base.Dispose(disposing);
     }
 }

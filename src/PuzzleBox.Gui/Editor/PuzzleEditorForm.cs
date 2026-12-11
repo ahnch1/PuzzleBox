@@ -19,7 +19,6 @@ public sealed partial class PuzzleEditorForm : Form
     readonly ComboBox _preset = new() { DropDownStyle = ComboBoxStyle.DropDownList, Width = 260 };
     readonly Label _originalName = new() { AutoSize = true, ForeColor = Theme.Muted, MaximumSize = new Size(260, 0) };
     readonly Label _answerName = new() { AutoSize = true, ForeColor = Theme.Muted, MaximumSize = new Size(260, 0), Text = "없음 (일반 퍼즐)" };
-    readonly CheckBox _showAnswer = new() { Text = "미리보기에 답안 표시", AutoSize = true, Enabled = false };
     readonly Button _clearAnswer = new() { Text = "빼기", AutoSize = true, Enabled = false };
     readonly Label _fileLabel = new() { AutoSize = true, ForeColor = Theme.Muted, MaximumSize = new Size(260, 0) };
     ModeOptionsEditor? _options;
@@ -31,7 +30,7 @@ public sealed partial class PuzzleEditorForm : Form
         _play = play;
         Text = "퍼즐 만들기";
         Font = Theme.UiFont;
-        Size = new Size(1180, 800);
+        Size = new Size(1180, 860);
         MinimumSize = new Size(900, 640);
         StartPosition = FormStartPosition.CenterParent;
         KeyPreview = true;
@@ -53,7 +52,7 @@ public sealed partial class PuzzleEditorForm : Form
         side.Controls.Add(Head("답안 이미지 (선택)"));
         side.Controls.Add(Row(Btn("불러오기…", (_, _) => LoadImage(answer: true)), _clearAnswer));
         side.Controls.Add(_answerName);
-        side.Controls.Add(_showAnswer);
+        BuildAnswerControls(side, Head);
         side.Controls.Add(Head("이미지 크기 (고정)"));
         side.Controls.Add(_preset);
         side.Controls.Add(Head("퍼즐 종류"));
@@ -71,7 +70,6 @@ public sealed partial class PuzzleEditorForm : Form
         foreach (var m in _modules) _mode.Items.Add(m.Mode.DisplayName);
         _preset.SelectedIndexChanged += (_, _) => { ApplySource(); _options?.SetImageSize(Preset); };
         _mode.SelectedIndexChanged += (_, _) => SwitchMode();
-        _showAnswer.CheckedChanged += (_, _) => ApplySource();
         _clearAnswer.Click += (_, _) => SetAnswer(null, null);
         _preset.SelectedItem = ImagePreset.Square;
         if (_mode.Items.Count > 0) _mode.SelectedIndex = 0;

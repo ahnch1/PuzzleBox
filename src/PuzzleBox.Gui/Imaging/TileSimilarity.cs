@@ -1,4 +1,3 @@
-using System.Drawing.Imaging;
 using PuzzleBox.Core.Grid;
 
 namespace PuzzleBox.Gui.Imaging;
@@ -15,7 +14,7 @@ public static class TileSimilarity
     public static (int[] Classes, int[] Symmetry) Analyze(Bitmap image, GridSize grid)
     {
         using var small = ImageTools.Scale(image, grid.Columns * S, grid.Rows * S);
-        var px = ReadPixels(small);
+        var px = PixelBuffer.From(small).Data;
         int w = small.Width;
         var tiles = new byte[grid.Count][];
         for (int t = 0; t < grid.Count; t++)
@@ -55,18 +54,5 @@ public static class TileSimilarity
                 sum += Math.Abs(a[p] - b[q]) + Math.Abs(a[p + 1] - b[q + 1]) + Math.Abs(a[p + 2] - b[q + 2]);
             }
         return sum / (double)(S * S * 3);
-    }
-
-    static byte[] ReadPixels(Bitmap bmp)
-    {
-        var data = bmp.LockBits(new Rectangle(0, 0, bmp.Width, bmp.Height), ImageLockMode.ReadOnly, PixelFormat.Format32bppArgb);
-        try
-        {
-            var buf = new byte[bmp.Width * bmp.Height * 4];
-            for (int y = 0; y < bmp.Height; y++)
-                System.Runtime.InteropServices.Marshal.Copy(data.Scan0 + y * data.Stride, buf, y * bmp.Width * 4, bmp.Width * 4);
-            return buf;
-        }
-        finally { bmp.UnlockBits(data); }
     }
 }

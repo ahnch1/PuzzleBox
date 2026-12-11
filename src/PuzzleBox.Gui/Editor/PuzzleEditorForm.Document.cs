@@ -42,14 +42,12 @@ public sealed partial class PuzzleEditorForm
         _answerName.Text = bmp == null ? "없음 (일반 퍼즐)" : $"{name}  ({bmp.Width}×{bmp.Height})";
         if (bmp != null && _original != null && (bmp.Width * _original.Height != bmp.Height * _original.Width))
             _answerName.Text += "\n⚠ 원본과 비율이 달라 같은 자르기로 맞추면 어긋날 수 있음";
-        _showAnswer.Enabled = _clearAnswer.Enabled = bmp != null;
-        if (bmp == null) _showAnswer.Checked = false;
+        _clearAnswer.Enabled = bmp != null;
+        _answerOffset = (0, 0, 1);
+        if (bmp == null) _previewMode.SelectedIndex = 0;
+        UpdateAnswerControls();
         ApplySource();
     }
-
-    /// <summary>미리보기 원본 (답안은 원본과 같은 자르기 · 위치로 맞춤)</summary>
-    void ApplySource() =>
-        _preview.SetSource(_showAnswer.Checked && _answer != null ? _answer : _original, Preset.Aspect);
 
     /// <summary>지금 설정으로 퍼즐 문서 (이미지는 고정 크기로 잘라 PNG)</summary>
     PuzzleDocument? BuildDocument()
@@ -63,8 +61,7 @@ public sealed partial class PuzzleEditorForm
         doc.ImageWidth = preset.Width;
         doc.ImageHeight = preset.Height;
         doc.ModeData = _options.SaveOptions();
-        if (_answer == null) doc.Silhouette = new SilhouetteStyle(SilhouetteKind.None);
-        else if (doc.Silhouette.Kind == SilhouetteKind.None) doc.Silhouette = new SilhouetteStyle();
+        doc.Silhouette = _answer == null ? new SilhouetteStyle(SilhouetteKind.None) : CurrentSilhouette;
         doc.Modified = DateTimeOffset.Now;
 
         Cursor = Cursors.WaitCursor;
@@ -74,7 +71,7 @@ public sealed partial class PuzzleEditorForm
             doc.Assets[AssetNames.Original] = ImageTools.ToPng(original);
             using (var thumb = ImageTools.Thumbnail(original)) doc.Assets[AssetNames.Thumbnail] = ImageTools.ToPng(thumb);
             if (_answer != null)
-                using (var answer = ImageTools.Crop(_answer, preset, _preview.View)) doc.Assets[AssetNames.Answer] = ImageTools.ToPng(answer);
+                using (var answer = ImageTools.Crop(_answer, preset, AnswerView)) doc.Assets[AssetNames.Answer] = ImageTools.ToPng(answer);
             else doc.Assets.Remove(AssetNames.Answer);
         }
         finally { Cursor = Cursors.Default; }
@@ -136,6 +133,7 @@ public sealed partial class PuzzleEditorForm
         _preset.SelectedItem = ImagePreset.Find(doc.ImageWidth, doc.ImageHeight) ?? ImagePreset.Square;
         _preview.View = CropView.Center;
         SetAnswer(doc.Assets.TryGetValue(AssetNames.Answer, out var a) ? ImageTools.Load(a) : null, "답안");
+        if (doc.Silhouette.Kind != SilhouetteKind.None) LoadSilhouette(doc.Silhouette);
         int idx = _modules.ToList().FindIndex(m => m.Mode.Id == doc.ModeId);
         if (idx >= 0)
         {

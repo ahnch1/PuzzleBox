@@ -52,9 +52,9 @@ public sealed class RotationPage : BoardPageBase
     {
         _b = b;
         Board.Grid = b.Grid;
-        if (OriginalImage != null)
+        if (DisplayImage != null)
         {
-            var (classes, sym) = TileSimilarity.Analyze(OriginalImage, b.Grid);
+            var (classes, sym) = TileSimilarity.Analyze(DisplayImage, b.Grid);
             if (b.Step == 2) for (int i = 0; i < sym.Length; i++) sym[i] &= 0b0100;   // 직사각형 타일은 180°만
             b.SetEquivalence(classes, sym);
         }
