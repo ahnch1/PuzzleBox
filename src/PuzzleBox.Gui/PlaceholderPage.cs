@@ -27,6 +27,7 @@ public class PlaceholderPage : UserControl, IPuzzlePage
     public Control View => this;
     public virtual ToolStripItem[] Menus => Array.Empty<ToolStripItem>();
     public virtual void Activate() { }
+    public virtual PuzzleDocument? Current => null;
     public virtual void OpenPuzzle(PuzzleDocument puzzle, ProgressDocument? progress) =>
         MessageBox.Show($"{Mode.DisplayName}은(는) 아직 구현하지 않았습니다.", Text, MessageBoxButtons.OK, MessageBoxIcon.Information);
     public virtual ProgressDocument? CaptureProgress() => null;

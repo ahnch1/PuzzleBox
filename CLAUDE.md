@@ -6,7 +6,11 @@
 
 - PuzzleBox.Core (net8.0): 공용 엔진, UI 무관. IPuzzleMode, 퍼즐/진행 모델, 격자, SeededRandom, 암호화 저장(.pzbx), 진행 파일(.pzsave)
 - PuzzleBox.Gui (net8.0-windows, WinForms): 공용 화면 계약(IPuzzleModule, IPuzzlePage), 테마, 공용 부품
+  - Board/: TileBoardView(격자 타일 판), BoardPageBase(이동·시간·실행 취소·보기·완성·진행 저장 공용 화면)
+  - Editor/: PuzzleEditorForm(기본 에디터), ModeOptionsEditor(종류별 설정 화면), GridOptionsEditor
+  - Imaging/: ImageTools(자르기·고정 크기·썸네일), TileSimilarity(똑같아 보이는 타일)
 - PuzzleBox.Windows (WinExe, puzzlebox.exe): 셸. 실행 폴더의 PuzzleBox.*.Gui.dll 에서 IPuzzleModule 자동 검색
+  - exe 옆 puzzles\ (만든 퍼즐 .pzbx), saves\ (진행 .pzsave, 30초·비활성화·종료 때 자동 저장)
 - 퍼즐 종류별 한 쌍: PuzzleBox.<종류>.Core (규칙·생성·판정) + PuzzleBox.<종류>.Gui (화면)
   - Rotation, Sliding, Jigsaw, Picross, LinkPix, HiddenObject, SpotDiff, Minesweeper, Territory, Maze
 - tests/PuzzleBox.Core.Tests: xUnit
@@ -21,10 +25,15 @@
 - 패키지 버전은 Directory.Build.props 한 곳에서 관리
 - 파일당 300줄 이하, UI와 로직 분리
 
+## 진행 상황 (기획서 8.1)
+
+- 1단계 완료: 공통 뼈대, 기본 에디터, 회전, 슬라이딩
+- 이미지 고정 크기: ImagePreset (정사각형 2520×2520 · 가로 2520×1440 · 세로 1440×2520)
+
 ## 새 퍼즐 종류 추가
 
 1. src/PuzzleBox.<종류>.Core: <종류>Mode (IPuzzleMode), <종류>Options
-2. src/PuzzleBox.<종류>.Gui: <종류>Module (IPuzzleModule), <종류>Page (IPuzzlePage)
+2. src/PuzzleBox.<종류>.Gui: <종류>Module (IPuzzleModule, 에디터용 CreateOptionsEditor), <종류>Page (격자 퍼즐은 BoardPageBase 상속)
 3. PuzzleBox.Windows.csproj 에 .Gui 참조 한 줄 + 솔루션에 추가 (Modes/<종류> 폴더)
 
 ## 빌드/검증

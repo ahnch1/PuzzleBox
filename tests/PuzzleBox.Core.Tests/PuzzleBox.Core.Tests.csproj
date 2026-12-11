@@ -18,5 +18,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\PuzzleBox.Core\PuzzleBox.Core.csproj" />
+    <ProjectReference Include="..\..\src\PuzzleBox.Rotation.Core\PuzzleBox.Rotation.Core.csproj" />
+    <ProjectReference Include="..\..\src\PuzzleBox.Sliding.Core\PuzzleBox.Sliding.Core.csproj" />
   </ItemGroup>
 </Project>

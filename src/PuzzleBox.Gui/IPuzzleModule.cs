@@ -16,4 +16,6 @@ public interface IPuzzleModule
     Color Accent { get; }
     /// <summary>플레이 화면 (셸이 한 번 만들어 계속 유지)</summary>
     IPuzzlePage CreatePage();
+    /// <summary>에디터에서 이 종류의 설정 화면. null이면 에디터에서 아직 만들 수 없는 종류</summary>
+    Editor.ModeOptionsEditor? CreateOptionsEditor() => null;
 }

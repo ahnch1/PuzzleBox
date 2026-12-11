@@ -1,0 +1,65 @@
+using System.Diagnostics;
+using PuzzleBox.Core.Storage;
+using PuzzleBox.Gui.Editor;
+
+namespace PuzzleBox.Windows.Shell;
+
+/// <summary>메인 창: 퍼즐 파일 열기 · 에디터 · 끌어 놓기</summary>
+public sealed partial class MainForm
+{
+    /// <summary>화면에 열린 퍼즐의 파일 경로 (퍼즐 Id → 경로, 수정할 때 같은 파일에 저장)</summary>
+    readonly Dictionary<Guid, string> _paths = new();
+
+    void OpenPuzzleDialog()
+    {
+        Directory.CreateDirectory(AppPaths.PuzzleDir);
+        using var dlg = new OpenFileDialog { Filter = $"퍼즐 파일 (*{PuzzleFile.Extension})|*{PuzzleFile.Extension}", InitialDirectory = AppPaths.PuzzleDir };
+        if (dlg.ShowDialog(this) == DialogResult.OK) OpenPuzzleFile(dlg.FileName);
+    }
+
+    /// <summary>퍼즐 파일 열기: 헤더의 모드 Id로 화면을 고르고, 저장된 진행이 있으면 이어 하기</summary>
+    public void OpenPuzzleFile(string path)
+    {
+        try
+        {
+            var header = PuzzleFile.ReadHeader(path);
+            if (IndexOf(header.ModeId) < 0) throw new PuzzleFileException($"이 버전에 없는 퍼즐 종류입니다: {header.ModeId}");
+            // TODO: 비밀번호 퍼즐 (PuzzleFileException.NeedsPassword) → 비밀번호 입력 창
+            var doc = PuzzleFile.LoadFile(path);
+            _paths[doc.Id] = path;
+            Play(doc);
+        }
+        catch (Exception e) when (e is PuzzleFileException or IOException or UnauthorizedAccessException)
+        {
+            MessageBox.Show(this, e.Message, "퍼즐 열기", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+        }
+    }
+
+    /// <summary>에디터 (doc이 있으면 그 퍼즐 수정). 창을 닫지 않고 시험 플레이할 수 있게 모달 아님</summary>
+    void OpenEditor(Core.Model.PuzzleDocument? doc)
+    {
+        var editor = new PuzzleEditorForm(_modules, AppPaths.PuzzleDir, Play);
+        editor.Saved += (path, saved) => _paths[saved.Id] = path;
+        if (doc != null) editor.LoadPuzzle(doc, _paths.GetValueOrDefault(doc.Id));
+        editor.FormClosed += (_, _) => editor.Dispose();
+        editor.Show(this);
+    }
+
+    void EditCurrent()
+    {
+        var doc = _current >= 0 ? _pages[_current].Current : null;
+        if (doc == null) { MessageBox.Show(this, "지금 화면에 열린 퍼즐이 없습니다.", AppInfo.Title); return; }
+        OpenEditor(doc);
+    }
+
+    static string[] DroppedFiles(DragEventArgs e) =>
+        e.Data?.GetData(DataFormats.FileDrop) is string[] files
+            ? files.Where(f => f.EndsWith(PuzzleFile.Extension, StringComparison.OrdinalIgnoreCase)).ToArray()
+            : [];
+
+    static void OpenFolder(string dir)
+    {
+        Directory.CreateDirectory(dir);
+        Process.Start(new ProcessStartInfo(dir) { UseShellExecute = true });
+    }
+}

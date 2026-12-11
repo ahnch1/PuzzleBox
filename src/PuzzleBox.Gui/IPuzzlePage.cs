@@ -11,6 +11,8 @@ public interface IPuzzlePage
     ToolStripItem[] Menus { get; }
     /// <summary>화면에 보일 때마다</summary>
     void Activate();
+    /// <summary>지금 열린 퍼즐 (없으면 null) — 에디터에서 수정할 때</summary>
+    PuzzleDocument? Current { get; }
     /// <summary>퍼즐 열기 (progress가 있으면 이어 하기)</summary>
     void OpenPuzzle(PuzzleDocument puzzle, ProgressDocument? progress);
     /// <summary>자동 저장용 현재 진행 상태 (열린 퍼즐이 없으면 null)</summary>

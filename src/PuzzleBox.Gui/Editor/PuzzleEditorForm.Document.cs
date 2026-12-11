@@ -1,0 +1,153 @@
+using PuzzleBox.Core;
+using PuzzleBox.Core.Model;
+using PuzzleBox.Core.Storage;
+using PuzzleBox.Gui.Imaging;
+
+namespace PuzzleBox.Gui.Editor;
+
+/// <summary>에디터: 이미지 불러오기, 퍼즐 문서 만들기, 저장 · 시험 플레이, 기존 퍼즐 열기</summary>
+public sealed partial class PuzzleEditorForm
+{
+    Bitmap? _original, _answer;
+    PuzzleDocument? _editing;   // 다시 열어 수정 중인 퍼즐 (Id · 시드 유지)
+    string? _path;
+
+    const string ImageFilter = "이미지 (*.png;*.jpg;*.jpeg;*.bmp;*.gif)|*.png;*.jpg;*.jpeg;*.bmp;*.gif";
+
+    void LoadImage(bool answer)
+    {
+        using var dlg = new OpenFileDialog { Filter = ImageFilter, Title = answer ? "답안 이미지" : "원본 이미지" };
+        if (dlg.ShowDialog(this) != DialogResult.OK) return;
+        Bitmap bmp;
+        try { bmp = ImageTools.Load(File.ReadAllBytes(dlg.FileName)); }
+        catch (Exception e) when (e is IOException or ArgumentException or OutOfMemoryException)
+        {
+            MessageBox.Show(this, $"이미지를 열 수 없습니다: {e.Message}", Text, MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            return;
+        }
+        if (answer) { SetAnswer(bmp, Path.GetFileName(dlg.FileName)); return; }
+        _original?.Dispose();
+        _original = bmp;
+        _originalName.Text = $"{Path.GetFileName(dlg.FileName)}  ({bmp.Width}×{bmp.Height})";
+        if (string.IsNullOrWhiteSpace(_title.Text)) _title.Text = Path.GetFileNameWithoutExtension(dlg.FileName);
+        _preset.SelectedItem = ImagePreset.Nearest(bmp.Width, bmp.Height);
+        _preview.View = CropView.Center;
+        ApplySource();
+    }
+
+    void SetAnswer(Bitmap? bmp, string? name)
+    {
+        _answer?.Dispose();
+        _answer = bmp;
+        _answerName.Text = bmp == null ? "없음 (일반 퍼즐)" : $"{name}  ({bmp.Width}×{bmp.Height})";
+        if (bmp != null && _original != null && (bmp.Width * _original.Height != bmp.Height * _original.Width))
+            _answerName.Text += "\n⚠ 원본과 비율이 달라 같은 자르기로 맞추면 어긋날 수 있음";
+        _showAnswer.Enabled = _clearAnswer.Enabled = bmp != null;
+        if (bmp == null) _showAnswer.Checked = false;
+        ApplySource();
+    }
+
+    /// <summary>미리보기 원본 (답안은 원본과 같은 자르기 · 위치로 맞춤)</summary>
+    void ApplySource() =>
+        _preview.SetSource(_showAnswer.Checked && _answer != null ? _answer : _original, Preset.Aspect);
+
+    /// <summary>지금 설정으로 퍼즐 문서 (이미지는 고정 크기로 잘라 PNG)</summary>
+    PuzzleDocument? BuildDocument()
+    {
+        if (_original == null) { MessageBox.Show(this, "원본 이미지를 먼저 불러오세요.", Text); return null; }
+        if (Module == null || _options == null) return null;
+        var preset = Preset;
+        var doc = _editing ?? new PuzzleDocument { ModeId = Module.Mode.Id, Seed = SeededRandom.NewSeed() };
+        doc.ModeId = Module.Mode.Id;
+        doc.Title = _title.Text.Trim();
+        doc.ImageWidth = preset.Width;
+        doc.ImageHeight = preset.Height;
+        doc.ModeData = _options.SaveOptions();
+        if (_answer == null) doc.Silhouette = new SilhouetteStyle(SilhouetteKind.None);
+        else if (doc.Silhouette.Kind == SilhouetteKind.None) doc.Silhouette = new SilhouetteStyle();
+        doc.Modified = DateTimeOffset.Now;
+
+        Cursor = Cursors.WaitCursor;
+        try
+        {
+            using var original = ImageTools.Crop(_original, preset, _preview.View);
+            doc.Assets[AssetNames.Original] = ImageTools.ToPng(original);
+            using (var thumb = ImageTools.Thumbnail(original)) doc.Assets[AssetNames.Thumbnail] = ImageTools.ToPng(thumb);
+            if (_answer != null)
+                using (var answer = ImageTools.Crop(_answer, preset, _preview.View)) doc.Assets[AssetNames.Answer] = ImageTools.ToPng(answer);
+            else doc.Assets.Remove(AssetNames.Answer);
+        }
+        finally { Cursor = Cursors.Default; }
+        _editing = doc;
+        return doc;
+    }
+
+    void TestPlay()
+    {
+        if (BuildDocument() is { } doc) _play(doc);
+    }
+
+    void Save(bool saveAs)
+    {
+        if (BuildDocument() is not { } doc) return;
+        if (saveAs || _path == null)
+        {
+            Directory.CreateDirectory(_puzzleDir);
+            using var dlg = new SaveFileDialog
+            {
+                Filter = $"퍼즐 파일 (*{PuzzleFile.Extension})|*{PuzzleFile.Extension}",
+                InitialDirectory = _path != null ? Path.GetDirectoryName(_path) : _puzzleDir,
+                FileName = SafeName(doc.Title) + PuzzleFile.Extension,
+            };
+            if (dlg.ShowDialog(this) != DialogResult.OK) return;
+            if (saveAs && _path != null) doc.Id = Guid.NewGuid();   // 다른 이름 = 다른 퍼즐 (진행 따로)
+            _path = dlg.FileName;
+        }
+        try { PuzzleFile.SaveFile(_path, doc); }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            MessageBox.Show(this, $"저장하지 못했습니다: {e.Message}", Text, MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            return;
+        }
+        UpdateFileLabel();
+        Saved?.Invoke(_path, doc);
+    }
+
+    /// <summary>저장한 뒤 (경로, 퍼즐)</summary>
+    public event Action<string, PuzzleDocument>? Saved;
+
+    static string SafeName(string title)
+    {
+        var name = string.Concat((string.IsNullOrWhiteSpace(title) ? "퍼즐" : title).Select(c => Path.GetInvalidFileNameChars().Contains(c) ? '_' : c));
+        return name.Length > 60 ? name[..60] : name;
+    }
+
+    void UpdateFileLabel() => _fileLabel.Text = _path == null ? "아직 저장하지 않음" : Path.GetFileName(_path);
+
+    /// <summary>저장한 퍼즐 다시 열어 수정: 고정 크기 이미지를 그대로 원본으로 (자르기는 확대 1, 가운데)</summary>
+    public void LoadPuzzle(PuzzleDocument doc, string? path)
+    {
+        _editing = doc;
+        _path = path;
+        _title.Text = doc.Title;
+        _original?.Dispose();
+        _original = doc.Assets.TryGetValue(AssetNames.Original, out var o) ? ImageTools.Load(o) : null;
+        _originalName.Text = _original == null ? "" : $"퍼즐 이미지 ({_original.Width}×{_original.Height})";
+        _preset.SelectedItem = ImagePreset.Find(doc.ImageWidth, doc.ImageHeight) ?? ImagePreset.Square;
+        _preview.View = CropView.Center;
+        SetAnswer(doc.Assets.TryGetValue(AssetNames.Answer, out var a) ? ImageTools.Load(a) : null, "답안");
+        int idx = _modules.ToList().FindIndex(m => m.Mode.Id == doc.ModeId);
+        if (idx >= 0)
+        {
+            _mode.SelectedIndex = idx;
+            SwitchMode(doc.ModeData);
+        }
+        UpdateFileLabel();
+    }
+
+    protected override void Dispose(bool disposing)
+    {
+        if (disposing) { _original?.Dispose(); _answer?.Dispose(); }
+        base.Dispose(disposing);
+    }
+}
