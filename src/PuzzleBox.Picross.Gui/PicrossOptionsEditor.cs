@@ -75,7 +75,7 @@ public sealed class PicrossOptionsEditor : ModeOptionsEditor
     public override void SetImageSize(ImagePreset preset)
     {
         _preset = preset;
-        if (!_loading && _cells != null) Repixelate();
+        if (!_loading && _cells != null && PicrossOptions.RowsFor(Columns, preset.Width, preset.Height) != _grid.Rows) Repixelate();   // 칸 수가 바뀔 때만
     }
 
     public override void LoadOptions(JsonObject data)

@@ -1,0 +1,182 @@
+using System.Drawing.Drawing2D;
+
+namespace PuzzleBox.LinkPix.Gui;
+
+/// <summary>
+/// 같은 값 연결 판: 숫자 칸(색 숫자)에서 끌어 경로를 그림, 되돌아가면 지워짐, 맞는 끝에서 놓으면 연결.
+/// 1은 누르기만. 이어진 칸을 누르면 그 연결을 지움. 완성하면 픽셀 그림 → 답안 이미지
+/// </summary>
+public sealed class LinkPixView : Control
+{
+    LinkPixGame? _game;
+    Color[] _palette = [];
+    Bitmap? _final;
+    float _cell = 20, _done;
+    PointF _origin;
+    readonly List<int> _stroke = new();
+    int _down = -1;
+
+    public event Action? Changed;
+    public bool Locked { get; set; }
+    public float Done { get => _done; set { _done = value; Invalidate(); } }
+
+    public LinkPixView()
+    {
+        SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.UserPaint | ControlStyles.ResizeRedraw | ControlStyles.Selectable, true);
+        BackColor = Color.FromArgb(242, 242, 247);
+    }
+
+    public void SetGame(LinkPixGame game, Color[] palette, Bitmap final)
+    {
+        _game = game; _palette = palette; _final = final; _done = 0;
+        _stroke.Clear();
+        LayoutBoard();
+        Invalidate();
+    }
+
+    void LayoutBoard()
+    {
+        if (_game == null) return;
+        var g = _game.Puzzle.Grid;
+        _cell = Math.Max(8, Math.Min((Width - 24f) / g.Columns, (Height - 24f) / g.Rows));
+        _origin = new PointF((Width - _cell * g.Columns) / 2, (Height - _cell * g.Rows) / 2);
+    }
+
+    protected override void OnResize(EventArgs e) { base.OnResize(e); LayoutBoard(); }
+
+    RectangleF CellRect(int cell)
+    {
+        var (c, r) = _game!.Puzzle.Grid.CellOf(cell);
+        return new RectangleF(_origin.X + c * _cell, _origin.Y + r * _cell, _cell, _cell);
+    }
+
+    PointF Center(int cell) { var r = CellRect(cell); return new PointF(r.X + _cell / 2, r.Y + _cell / 2); }
+
+    int CellAt(Point p)
+    {
+        if (_game == null) return -1;
+        var grid = _game.Puzzle.Grid;
+        int c = (int)Math.Floor((p.X - _origin.X) / _cell), r = (int)Math.Floor((p.Y - _origin.Y) / _cell);
+        return c < 0 || r < 0 || c >= grid.Columns || r >= grid.Rows ? -1 : grid.IndexOf(c, r);
+    }
+
+    static Color Ink(Color background) => 0.299 * background.R + 0.587 * background.G + 0.114 * background.B > 150 ? Color.FromArgb(44, 62, 80) : Color.White;
+
+    protected override void OnPaint(PaintEventArgs e)
+    {
+        var g = e.Graphics;
+        g.Clear(BackColor);
+        if (_game == null) return;
+        var grid = _game.Puzzle.Grid;
+        var area = new RectangleF(_origin.X, _origin.Y, grid.Columns * _cell, grid.Rows * _cell);
+        g.FillRectangle(Brushes.White, area);
+        for (int i = 0; i < _game.Links.Count; i++)
+        {
+            var link = _game.Links[i];
+            using var fill = new SolidBrush(_palette[_game.Puzzle.Colors[link[0]]]);
+            foreach (int c in link) g.FillRectangle(fill, CellRect(c));
+        }
+        using (var line = new Pen(Color.FromArgb(215, 218, 222)))
+        {
+            for (int c = 0; c <= grid.Columns; c++) g.DrawLine(line, area.Left + c * _cell, area.Top, area.Left + c * _cell, area.Bottom);
+            for (int r = 0; r <= grid.Rows; r++) g.DrawLine(line, area.Left, area.Top + r * _cell, area.Right, area.Top + r * _cell);
+        }
+        g.SmoothingMode = SmoothingMode.AntiAlias;
+        foreach (var link in _game.Links) DrawPath(g, link, Color.FromArgb(90, Ink(_palette[_game.Puzzle.Colors[link[0]]])), _cell * 0.14f);
+        if (_stroke.Count > 0)
+        {
+            var color = _palette[_game.Puzzle.Clues[_stroke[0]].Color];
+            using (var hl = new SolidBrush(Color.FromArgb(110, color))) foreach (int c in _stroke) g.FillRectangle(hl, CellRect(c));
+            DrawPath(g, _stroke, Color.FromArgb(200, Color.FromArgb(44, 62, 80)), _cell * 0.18f);
+        }
+        DrawClues(g);
+        if (_stroke.Count > 0)
+        {
+            var clue = _game.Puzzle.Clues[_stroke[0]];
+            var p = Center(_stroke[^1]);
+            string text = $"{_stroke.Count}/{clue.Number}";
+            using var f = new Font("Segoe UI", Math.Max(9, _cell * 0.4f), FontStyle.Bold, GraphicsUnit.Pixel);
+            var size = g.MeasureString(text, f);
+            var box = new RectangleF(p.X + _cell * 0.4f, p.Y - _cell * 0.9f, size.Width + 6, size.Height);
+            g.FillRectangle(Brushes.Black, box);
+            g.DrawString(text, f, Brushes.White, box.X + 3, box.Y);
+        }
+        if (_done > 0 && _final != null)
+        {
+            using var attr = new System.Drawing.Imaging.ImageAttributes();
+            attr.SetColorMatrix(new System.Drawing.Imaging.ColorMatrix { Matrix33 = _done });
+            g.InterpolationMode = InterpolationMode.HighQualityBilinear;
+            g.DrawImage(_final, Rectangle.Round(area), 0, 0, _final.Width, _final.Height, GraphicsUnit.Pixel, attr);
+        }
+    }
+
+    void DrawPath(Graphics g, IReadOnlyList<int> path, Color color, float width)
+    {
+        if (path.Count < 2) return;
+        using var pen = new Pen(color, width) { StartCap = LineCap.Round, EndCap = LineCap.Round, LineJoin = LineJoin.Round };
+        g.DrawLines(pen, path.Select(Center).ToArray());
+    }
+
+    void DrawClues(Graphics g)
+    {
+        using var font = new Font("Segoe UI", Math.Max(6, _cell * 0.5f), FontStyle.Bold, GraphicsUnit.Pixel);
+        using var center = new StringFormat(StringFormatFlags.NoWrap | StringFormatFlags.NoClip) { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center };
+        foreach (var (cell, clue) in _game!.Puzzle.Clues)
+        {
+            var rect = CellRect(cell);
+            var color = _palette[clue.Color];
+            bool linked = _game.OwnerOf(cell) >= 0;
+            Color text;
+            if (linked) text = Ink(color);
+            else if (Ink(color) == Color.White) text = color;   // 어두운 색: 흰 바탕에 그 색 숫자
+            else
+            {   // 밝은 색: 칸을 그 색으로 칠하고 어두운 숫자
+                using var chip = new SolidBrush(color);
+                g.FillRectangle(chip, RectangleF.Inflate(rect, -1, -1));
+                text = Color.FromArgb(44, 62, 80);
+            }
+            using var b = new SolidBrush(text);
+            g.DrawString(clue.Number.ToString(), font, b, rect, center);
+        }
+    }
+
+    protected override void OnMouseDown(MouseEventArgs e)
+    {
+        base.OnMouseDown(e);
+        Focus();
+        if (_game == null || Locked || e.Button != MouseButtons.Left) return;
+        int cell = CellAt(e.Location);
+        if (cell < 0) return;
+        _down = cell;
+        if (_game.IsClue(cell) && _game.OwnerOf(cell) < 0) { _stroke.Clear(); _stroke.Add(cell); Invalidate(); }
+    }
+
+    protected override void OnMouseMove(MouseEventArgs e)
+    {
+        base.OnMouseMove(e);
+        if (_stroke.Count == 0 || _game == null) return;
+        int cell = CellAt(e.Location);
+        if (cell < 0 || cell == _stroke[^1]) return;
+        int back = _stroke.IndexOf(cell);
+        if (back >= 0) _stroke.RemoveRange(back + 1, _stroke.Count - back - 1);   // 되돌아가면 지움
+        else if (_game.CanStep(_stroke, cell)) _stroke.Add(cell);
+        Invalidate();
+    }
+
+    protected override void OnMouseUp(MouseEventArgs e)
+    {
+        base.OnMouseUp(e);
+        if (_game == null) return;
+        int cell = CellAt(e.Location);
+        bool changed = false;
+        if (_stroke.Count > 0)
+        {
+            changed = _game.AddLink(_stroke);   // 1은 누르기만으로 연결
+            _stroke.Clear();
+        }
+        else if (cell >= 0 && cell == _down && _game.OwnerOf(cell) >= 0 && !Locked) changed = _game.RemoveAt(cell);
+        _down = -1;
+        Invalidate();
+        if (changed) Changed?.Invoke();
+    }
+}
