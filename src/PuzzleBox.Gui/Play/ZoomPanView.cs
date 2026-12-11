@@ -5,7 +5,8 @@ namespace PuzzleBox.Gui.Play;
 /// <summary>
 /// 확대 · 이동 그림 보기 (숨은그림 · 틀린그림 공용, 기획서 3.6 확대 · 이동).
 ///   휠: 커서 위치 기준 확대 · 축소, 끌기: 이동, 클릭(탭): ImageClicked(이미지 좌표)
-///   PaintOverlay: 그림 위에 표시 (찾은 곳 동그라미 등) — ToScreen으로 좌표 변환
+///   PaintOverlay: 그림 위에 표시 (찾은 곳 동그라미 등) — ToScreen 또는 ImageTransform으로 좌표 변환
+///   StrokeStart가 true를 돌려준 끌기는 이동 대신 그리기 (미로 경로): StrokeMove · StrokeEnd
 /// </summary>
 public sealed class ZoomPanView : Control
 {
@@ -13,12 +14,21 @@ public sealed class ZoomPanView : Control
     double _zoom = 1, _fit = 1;
     PointF _offset;              // 화면 = 이미지 × (fit × zoom) + offset
     Point _down, _last;
-    bool _pressed, _dragging;
+    bool _pressed, _dragging, _stroke;
+    readonly Imaging.ScaledImageCache _cache = new();
 
     public event Action<PointF>? ImageClicked;
     public event Action<Graphics>? PaintOverlay;
     /// <summary>확대 · 이동이 바뀜 (두 그림 맞춰 움직이기)</summary>
     public event Action? ViewChanged;
+
+    /// <summary>왼쪽 버튼을 누른 이미지 좌표. true면 이번 끌기는 그리기</summary>
+    public Func<PointF, bool>? StrokeStart { get; set; }
+    public event Action<PointF>? StrokeMove;
+    public event Action? StrokeEnd;
+
+    /// <summary>이미지 좌표 → 화면 (Graphics.Transform에 쓰면 이미지 좌표로 그릴 수 있음)</summary>
+    public Matrix ImageTransform => new(ViewScale, 0, 0, ViewScale, _offset.X, _offset.Y);
 
     /// <summary>확대 · 위치 (다른 보기와 맞출 때). 설정해도 ViewChanged는 일어나지 않음</summary>
     public (double Zoom, PointF Offset) ViewState
@@ -70,9 +80,7 @@ public sealed class ZoomPanView : Control
         var g = e.Graphics;
         g.Clear(BackColor);
         if (_image == null) return;
-        g.InterpolationMode = ViewScale < 1 ? InterpolationMode.HighQualityBilinear : InterpolationMode.NearestNeighbor;
-        g.PixelOffsetMode = PixelOffsetMode.Half;
-        g.DrawImage(_image, _offset.X, _offset.Y, _image.Width * ViewScale, _image.Height * ViewScale);
+        using (var m = ImageTransform) g.DrawImageUnscaled(_cache.Get(_image, m, ClientSize), 0, 0);
         g.SmoothingMode = SmoothingMode.AntiAlias;
         PaintOverlay?.Invoke(g);
     }
@@ -81,6 +89,7 @@ public sealed class ZoomPanView : Control
     {
         base.OnMouseDown(e);
         Focus();
+        if (e.Button == MouseButtons.Left && _image != null && StrokeStart?.Invoke(ToImage(e.Location)) == true) { _stroke = true; return; }
         _pressed = true; _dragging = false;
         _down = _last = e.Location;
     }
@@ -88,6 +97,7 @@ public sealed class ZoomPanView : Control
     protected override void OnMouseMove(MouseEventArgs e)
     {
         base.OnMouseMove(e);
+        if (_stroke) { StrokeMove?.Invoke(ToImage(e.Location)); return; }
         if (!_pressed) return;
         if (!_dragging && (Math.Abs(e.X - _down.X) > 6 || Math.Abs(e.Y - _down.Y) > 6)) _dragging = true;
         if (!_dragging) return;
@@ -101,6 +111,7 @@ public sealed class ZoomPanView : Control
     protected override void OnMouseUp(MouseEventArgs e)
     {
         base.OnMouseUp(e);
+        if (_stroke) { _stroke = false; StrokeEnd?.Invoke(); return; }
         bool click = _pressed && !_dragging && e.Button == MouseButtons.Left;
         _pressed = _dragging = false;
         if (!click || _image == null) return;
@@ -118,6 +129,12 @@ public sealed class ZoomPanView : Control
         Clamp();
         Invalidate();
         ViewChanged?.Invoke();
+    }
+
+    protected override void Dispose(bool disposing)
+    {
+        if (disposing) _cache.Dispose();
+        base.Dispose(disposing);
     }
 
     /// <summary>그림이 화면 밖으로 다 나가지 않게 (작으면 가운데)</summary>

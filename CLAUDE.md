@@ -6,7 +6,8 @@
 
 - PuzzleBox.Core (net8.0): 공용 엔진, UI 무관. IPuzzleMode, 퍼즐/진행 모델, 격자, SeededRandom, 암호화 저장(.pzbx), 진행 파일(.pzsave)
 - PuzzleBox.Gui (net8.0-windows, WinForms): 공용 화면 계약(IPuzzleModule, IPuzzlePage), 테마, 공용 부품
-  - Board/: TileBoardView(격자 타일 판), BoardPageBase(이동·시간·실행 취소·보기·완성·진행 저장 공용 화면)
+  - Play/: PlayPageBase(공용 플레이 화면), ZoomPanView(확대·이동)
+  - Board/: TileBoardView(격자 타일 판), BoardPageBase(격자 퍼즐 화면, PlayPageBase 상속)
   - Editor/: PuzzleEditorForm(기본 에디터), ModeOptionsEditor(종류별 설정 화면), GridOptionsEditor
   - Imaging/: ImageTools(자르기·고정 크기·썸네일), TileSimilarity(똑같아 보이는 타일)
 - PuzzleBox.Windows (WinExe, puzzlebox.exe): 셸. 실행 폴더의 PuzzleBox.*.Gui.dll 에서 IPuzzleModule 자동 검색
@@ -28,6 +29,8 @@
 ## 진행 상황 (기획서 8.1)
 
 - 1단계 완료: 공통 뼈대, 기본 에디터, 회전, 슬라이딩
+- 2단계 완료: 실루엣/답안, 숨은그림, 틀린그림, 미로찾기
+- 공용 플레이: Play/PlayPageBase(시간·감점·완성·진행 저장), Play/ZoomPanView(확대·이동·그리기 끌기), Core/Play/FindProgress(찾기 퍼즐 진행), Imaging/ScaledImageCache(화면 크기 그림 캐시)
 - 이미지 고정 크기: ImagePreset (정사각형 2520×2520 · 가로 2520×1440 · 세로 1440×2520)
 
 ## 새 퍼즐 종류 추가
