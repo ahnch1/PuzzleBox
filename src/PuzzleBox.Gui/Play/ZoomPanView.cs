@@ -113,7 +113,7 @@ public sealed class ZoomPanView : Control
     protected override void OnMouseUp(MouseEventArgs e)
     {
         base.OnMouseUp(e);
-        if (_stroke) { _stroke = false; StrokeEnd?.Invoke(); return; }
+        if (_stroke) { _stroke = false; StrokeMove?.Invoke(ToImage(e.Location)); StrokeEnd?.Invoke(); return; }   // 놓은 자리까지 반영
         bool click = _pressed && !_dragging;
         _pressed = _dragging = false;
         if (!click || _image == null) return;

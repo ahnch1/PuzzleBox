@@ -30,6 +30,7 @@
 
 - 1단계 완료: 공통 뼈대, 기본 에디터, 회전, 슬라이딩
 - 2단계 완료: 실루엣/답안, 숨은그림, 틀린그림, 미로찾기
+- 3단계 완료: 지뢰찾기, 직소
 - 공용 플레이: Play/PlayPageBase(시간·감점·완성·진행 저장), Play/ZoomPanView(확대·이동·그리기 끌기), Core/Play/FindProgress(찾기 퍼즐 진행), Imaging/ScaledImageCache(화면 크기 그림 캐시)
 - 이미지 고정 크기: ImagePreset (정사각형 2520×2520 · 가로 2520×1440 · 세로 1440×2520)
 

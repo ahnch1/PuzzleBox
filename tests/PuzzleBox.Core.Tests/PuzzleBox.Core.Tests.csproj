@@ -24,5 +24,6 @@
     <ProjectReference Include="..\..\src\PuzzleBox.SpotDiff.Core\PuzzleBox.SpotDiff.Core.csproj" />
     <ProjectReference Include="..\..\src\PuzzleBox.Maze.Core\PuzzleBox.Maze.Core.csproj" />
     <ProjectReference Include="..\..\src\PuzzleBox.Minesweeper.Core\PuzzleBox.Minesweeper.Core.csproj" />
+    <ProjectReference Include="..\..\src\PuzzleBox.Jigsaw.Core\PuzzleBox.Jigsaw.Core.csproj" />
   </ItemGroup>
 </Project>
