@@ -2,7 +2,7 @@ using System.Text.Json.Nodes;
 
 namespace PuzzleBox.Core.Model;
 
-/// <summary>진행 파일 (기획서 6.2): 퍼즐 하나의 플레이 상태. 종류별 상태는 State(JSON)에.</summary>
+/// <summary>진행 파일 (기획서 6.2): 퍼즐 하나를 한 종류로 플레이한 상태 (퍼즐 Id + 모드 Id마다 하나). 종류별 상태는 State(JSON)에.</summary>
 public sealed class ProgressDocument
 {
     public int Format { get; set; } = 1;

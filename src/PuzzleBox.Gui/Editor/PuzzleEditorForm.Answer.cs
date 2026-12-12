@@ -72,7 +72,7 @@ public sealed partial class PuzzleEditorForm
         get
         {
             var v = _preview.View;
-            return new CropView(v.Zoom * _answerOffset.Zoom, v.CenterX + _answerOffset.Dx, v.CenterY + _answerOffset.Dy);
+            return v with { Zoom = v.Zoom * _answerOffset.Zoom, CenterX = v.CenterX + _answerOffset.Dx, CenterY = v.CenterY + _answerOffset.Dy };
         }
     }
 

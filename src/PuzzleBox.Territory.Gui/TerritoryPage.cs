@@ -13,6 +13,7 @@ namespace PuzzleBox.Territory.Gui;
 /// </summary>
 public sealed class TerritoryPage : PlayPageBase
 {
+    protected override string ModeId => TerritoryMode.ModeId;
     readonly TerritoryView _view;
     readonly System.Windows.Forms.Timer _anim = new() { Interval = 30 };
     readonly System.Windows.Forms.Timer _realTime = new() { Interval = 160 };
@@ -35,7 +36,7 @@ public sealed class TerritoryPage : PlayPageBase
 
     protected override Bitmap CreateDisplay(PuzzleDocument puzzle, Bitmap original, Bitmap? answer)
     {
-        _options = TerritoryOptions.FromJson(puzzle.ModeData);
+        _options = TerritoryOptions.FromJson(Options(puzzle));
         _grid = _options.Grid(original.Width, original.Height);
         return base.CreateDisplay(puzzle, original, answer);
     }

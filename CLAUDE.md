@@ -9,9 +9,10 @@
   - Play/: PlayPageBase(공용 플레이 화면), ZoomPanView(확대·이동)
   - Board/: TileBoardView(격자 타일 판), BoardPageBase(격자 퍼즐 화면, PlayPageBase 상속)
   - Editor/: PuzzleEditorForm(기본 에디터), ModeOptionsEditor(종류별 설정 화면), GridOptionsEditor
-  - Imaging/: ImageTools(자르기·고정 크기·썸네일), TileSimilarity(똑같아 보이는 타일)
+  - Imaging/: ImageTools(자르기·고정 크기·썸네일, 맞춤 방식 ImageFit: 채우기·전체 보이기·늘이기), TileSimilarity(똑같아 보이는 타일)
 - PuzzleBox.Windows (WinExe, puzzlebox.exe): 셸. 실행 폴더의 PuzzleBox.*.Gui.dll 에서 IPuzzleModule 자동 검색
   - exe 옆 puzzles\ (만든 퍼즐 .pzbx), saves\ (진행 .pzsave, 30초·비활성화·종료 때 자동 저장)
+  - 퍼즐 파일 하나를 모든 종류로 플레이: 파일을 열면 지금 화면의 종류로, 탐색 막대에서 종류를 바꾸면 같은 퍼즐이 그 종류로 열림
 - 퍼즐 종류별 한 쌍: PuzzleBox.<종류>.Core (규칙·생성·판정) + PuzzleBox.<종류>.Gui (화면)
   - Rotation, Sliding, Jigsaw, Picross, LinkPix, HiddenObject, SpotDiff, Minesweeper, Territory, Maze
 - tests/PuzzleBox.Core.Tests: xUnit
@@ -22,6 +23,10 @@
 - *.Gui 는 net8.0-windows. UI 프레임워크가 바뀌어도 Gui 층만 교체
 - 종류끼리 서로 참조 금지. 여러 종류가 쓰는 기능만 PuzzleBox.Core / PuzzleBox.Gui 에 추가
 - 모드 Id(IPuzzleMode.Id)는 파일에 저장되므로 바꾸지 않음. 파일 구조가 바뀌면 Format 버전을 올리고 변환
+- 퍼즐 파일은 종류에 묶이지 않음: 이미지(원본·답안)가 기본, 종류별 설정은 PuzzleDocument.Modes[모드 Id] (형식 2. 형식 1의 ModeData는 불러올 때 변환)
+  - 화면은 Options(puzzle)로 자기 설정만 읽고, 없으면 기본값으로 플레이 (필요한 데이터는 플레이할 때 생성). 정말 못 하면 Unplayable에서 이유를 돌려줌
+  - 진행 파일은 퍼즐 Id + 모드 Id마다 하나 (saves\{퍼즐 Id}.{모드 Id}.pzsave)
+  - 종류별 자산 이름은 "모드Id/…" (에디터가 종류별로 모아 저장)
 - 시드 기반 생성은 SeededRandom 사용 (System.Random 금지: 플랫폼 간 결과가 같아야 함)
 - 패키지 버전은 Directory.Build.props 한 곳에서 관리
 - 파일당 300줄 이하, UI와 로직 분리

@@ -9,6 +9,7 @@ namespace PuzzleBox.Windows.Shell;
 ///   위    : 메뉴 (파일 + 활성 화면의 메뉴)
 ///   왼쪽  : 탐색 막대 — 퍼즐 종류 (ModuleCatalog가 찾은 순서)
 ///   가운데: 활성 화면 (종류별 IPuzzlePage, 한 번 만들어 계속 유지)
+/// 퍼즐 파일은 모든 종류에서 플레이: 마지막으로 연 퍼즐(_last)을 다른 종류로 바꾸면 그 종류로 바로 열림 (진행은 종류마다 따로)
 /// 진행 저장: 30초마다, 다른 퍼즐을 열 때, 창이 비활성화될 때(백그라운드), 닫을 때 (파일 기능은 MainForm.Files.cs)
 /// </summary>
 public sealed partial class MainForm : Form
@@ -23,6 +24,7 @@ public sealed partial class MainForm : Form
     readonly ToolStripMenuItem _fileMenu = new("파일(&F)");
     readonly System.Windows.Forms.Timer _autosave = new() { Interval = 30_000 };
     int _current = -1;
+    PuzzleDocument? _last;   // 마지막으로 연 퍼즐 (종류를 바꾸면 이 퍼즐을 그 종류로)
 
     public MainForm(IReadOnlyList<IPuzzleModule> modules)
     {
@@ -85,6 +87,7 @@ public sealed partial class MainForm : Form
         _header.Text = module.Mode.DisplayName;
         _accent.BackColor = module.Accent;
         page.View.Visible = true;
+        if (_last != null && !ReferenceEquals(page.Current, _last)) OpenIn(index, _last);
         page.Activate();
         RebuildMenu();
     }
@@ -98,25 +101,33 @@ public sealed partial class MainForm : Form
 
     int IndexOf(string modeId) => _modules.ToList().FindIndex(m => m.Mode.Id == modeId);
 
-    /// <summary>퍼즐 문서를 해당 종류 화면에서 시작 (저장된 진행이 있으면 이어 하기)</summary>
-    public void Play(PuzzleDocument doc)
+    /// <summary>
+    /// 퍼즐 시작 (저장된 진행이 있으면 이어 하기). 종류: modeId → 지금 화면 → 퍼즐의 기본 플레이 방식 순.
+    /// 어느 퍼즐이든 모든 종류로 플레이할 수 있다.
+    /// </summary>
+    public void Play(PuzzleDocument doc, string? modeId = null)
     {
-        int index = IndexOf(doc.ModeId);
-        if (index < 0)
-        {
-            MessageBox.Show(this, $"이 버전에 없는 퍼즐 종류입니다: {doc.ModeId}", AppInfo.Title, MessageBoxButtons.OK, MessageBoxIcon.Warning);
-            return;
-        }
-        SaveProgress(_pages[index]);   // 같은 화면에서 하던 퍼즐 먼저 저장
+        int index = modeId != null ? IndexOf(modeId) : -1;
+        if (index < 0) index = _current >= 0 ? _current : IndexOf(doc.ModeId);
+        if (index < 0) index = 0;
+        if (index >= _pages.Count) return;
+        OpenIn(index, doc);
         _nav.Selected = index;
-        _pages[index].OpenPuzzle(doc, ProgressFile.TryLoad(AppPaths.ProgressPath(doc.Id)));
         Activate();
+    }
+
+    /// <summary>퍼즐을 그 종류 화면에서 열기 (그 화면에서 하던 퍼즐은 먼저 저장)</summary>
+    void OpenIn(int index, PuzzleDocument doc)
+    {
+        _last = doc;
+        SaveProgress(_pages[index]);
+        _pages[index].OpenPuzzle(doc, AppPaths.LoadProgress(doc.Id, _modules[index].Mode.Id));
     }
 
     static void SaveProgress(IPuzzlePage page)
     {
         if (page.CaptureProgress() is not { } p) return;
-        try { ProgressFile.Save(AppPaths.ProgressPath(p.PuzzleId), p); }
+        try { ProgressFile.Save(AppPaths.ProgressPath(p.PuzzleId, p.ModeId), p); }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }   // 다음 자동 저장 때 다시 시도
     }
 

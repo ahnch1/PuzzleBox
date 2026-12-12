@@ -10,6 +10,7 @@ namespace PuzzleBox.Sliding.Gui;
 /// </summary>
 public sealed class SlidingPage : BoardPageBase
 {
+    protected override string ModeId => SlidingMode.ModeId;
     SlidingBoard? _b;
 
     public SlidingPage() : base("슬라이딩 퍼즐\n탭: 빈칸 쪽으로 밀기 · 방향키")
@@ -22,13 +23,13 @@ public sealed class SlidingPage : BoardPageBase
         Board.IsHidden = p => _b != null && _b.IsBlank(p);
     }
 
-    static SlidingOptions Options(PuzzleDocument puzzle) => SlidingOptions.FromJson(puzzle.ModeData);
+    SlidingOptions Settings(PuzzleDocument puzzle) => SlidingOptions.FromJson(Options(puzzle));
 
-    protected override void StartNew(PuzzleDocument puzzle, ulong seed) => Bind(SlidingBoard.Shuffled(Options(puzzle).Grid, seed));
+    protected override void StartNew(PuzzleDocument puzzle, ulong seed) => Bind(SlidingBoard.Shuffled(Settings(puzzle).Grid, seed));
 
     protected override bool Restore(PuzzleDocument puzzle, JsonObject state)
     {
-        var b = SlidingBoard.FromJson(state, Options(puzzle).Grid);
+        var b = SlidingBoard.FromJson(state, Settings(puzzle).Grid);
         if (b == null) return false;
         Bind(b);
         return true;

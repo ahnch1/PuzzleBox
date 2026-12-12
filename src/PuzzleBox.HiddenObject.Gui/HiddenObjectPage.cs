@@ -11,6 +11,7 @@ namespace PuzzleBox.HiddenObject.Gui;
 /// </summary>
 public sealed class HiddenObjectPage : PlayPageBase
 {
+    protected override string ModeId => HiddenObjectMode.ModeId;
     readonly ZoomPanView _view;
     readonly FindListView _list;
     readonly System.Windows.Forms.Timer _fx = new() { Interval = 40 };
@@ -55,9 +56,13 @@ public sealed class HiddenObjectPage : PlayPageBase
         yield return new ToolStripMenuItem("전체 보기(&F)", null, (_, _) => _view.ResetView(), Keys.Control | Keys.D0);
     }
 
+    protected override string? Unplayable(PuzzleDocument puzzle) =>
+        HiddenObjectOptions.FromJson(Options(puzzle)).ItemList.Count > 0 ? null :
+        "이 퍼즐에는 숨은그림 아이템이 없습니다.\n에디터(Ctrl+E) › 퍼즐 종류: 숨은그림 찾기에서 아이템을 배치하거나 외곽선으로 등록하세요.";
+
     protected override Bitmap CreateDisplay(PuzzleDocument puzzle, Bitmap original, Bitmap? answer)
     {
-        _options = HiddenObjectOptions.FromJson(puzzle.ModeData);
+        _options = HiddenObjectOptions.FromJson(Options(puzzle));
         return HiddenRenderer.Compose(original, _options.ItemList, puzzle.Assets);
     }
 

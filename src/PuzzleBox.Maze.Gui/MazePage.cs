@@ -10,6 +10,7 @@ namespace PuzzleBox.Maze.Gui;
 /// </summary>
 public sealed class MazePage : PlayPageBase
 {
+    protected override string ModeId => MazeMode.ModeId;
     static readonly Color Accent = Color.FromArgb(241, 196, 15);
 
     readonly ZoomPanView _view;
@@ -48,7 +49,7 @@ public sealed class MazePage : PlayPageBase
 
     protected override Bitmap CreateDisplay(PuzzleDocument puzzle, Bitmap original, Bitmap? answer)
     {
-        _options = MazeOptions.FromJson(puzzle.ModeData);
+        _options = MazeOptions.FromJson(Options(puzzle));
         _imageSize = original.Size;
         return base.CreateDisplay(puzzle, original, answer);
     }

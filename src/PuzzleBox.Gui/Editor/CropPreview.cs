@@ -113,10 +113,10 @@ public sealed class CropPreview : Control
         if (!_dragging || img == null) return;
         // 미리보기에서 끈 거리 → 원본 좌표 이동 (그림이 손가락을 따라오게 반대로)
         var v = TargetView;
-        var crop = ImageTools.CropRect(img.Size, _aspect, v);
+        var place = ImageTools.Placement(img.Size, _aspect, v);
         var a = Area();
-        double dx = (e.X - _last.X) * crop.Width / a.Width / img.Width;
-        double dy = (e.Y - _last.Y) * crop.Height / a.Height / img.Height;
+        double dx = (e.X - _last.X) / (place.Width * a.Width);
+        double dy = (e.Y - _last.Y) / (place.Height * a.Height);
         _last = e.Location;
         Change(v with { CenterX = v.CenterX - dx, CenterY = v.CenterY - dy });
     }
@@ -138,8 +138,7 @@ public sealed class CropPreview : Control
     {
         var img = Target;
         if (img == null) return;
-        var r = ImageTools.CropRect(img.Size, _aspect, v);
-        v = v with { CenterX = (r.X + r.Width / 2) / img.Width, CenterY = (r.Y + r.Height / 2) / img.Height };
+        v = ImageTools.Normalize(img.Size, _aspect, v);
         if (EditOverlay && _overlay != null) _overlayView = v; else _view = v;
         Rebuild();
         ViewChanged?.Invoke();

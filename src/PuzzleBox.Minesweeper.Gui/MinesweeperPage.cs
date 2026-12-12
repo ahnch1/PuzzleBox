@@ -10,6 +10,7 @@ namespace PuzzleBox.Minesweeper.Gui;
 /// </summary>
 public sealed class MinesweeperPage : PlayPageBase
 {
+    protected override string ModeId => MinesweeperMode.ModeId;
     readonly ZoomPanView _view;
     readonly System.Windows.Forms.Timer _fx = new() { Interval = 30 };
     MinesweeperOptions _options = new();
@@ -46,7 +47,7 @@ public sealed class MinesweeperPage : PlayPageBase
     // 실패하면 처음부터 · 새로 섞기로 다시
     protected override Bitmap CreateDisplay(PuzzleDocument puzzle, Bitmap original, Bitmap? answer)
     {
-        _options = MinesweeperOptions.FromJson(puzzle.ModeData);
+        _options = MinesweeperOptions.FromJson(Options(puzzle));
         _imageSize = original.Size;
         return base.CreateDisplay(puzzle, original, answer);
     }

@@ -9,6 +9,7 @@ namespace PuzzleBox.Jigsaw.Gui;
 /// </summary>
 public sealed class JigsawPage : PlayPageBase
 {
+    protected override string ModeId => JigsawMode.ModeId;
     const float RenderScale = 0.5f;   // 조각 그림 배율 (2520 → 1260): 화면 크기 정도, 2배 확대까지 충분
 
     readonly JigsawView _view;
@@ -34,7 +35,7 @@ public sealed class JigsawPage : PlayPageBase
 
     protected override Bitmap CreateDisplay(PuzzleDocument puzzle, Bitmap original, Bitmap? answer)
     {
-        _options = JigsawOptions.FromJson(puzzle.ModeData);
+        _options = JigsawOptions.FromJson(Options(puzzle));
         _imageSize = original.Size;
         _original?.Dispose();
         _original = new Bitmap(original);   // 조각 겉면은 원본 (base가 원본을 곧 버림)

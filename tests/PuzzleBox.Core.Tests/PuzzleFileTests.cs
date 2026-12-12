@@ -1,3 +1,4 @@
+using System.Text.Json.Nodes;
 using PuzzleBox.Core.Model;
 using PuzzleBox.Core.Storage;
 
@@ -8,7 +9,7 @@ public class PuzzleFileTests
     static PuzzleDocument Sample()
     {
         var doc = new PuzzleDocument { ModeId = "rotation", Title = "테스트", ImageWidth = 2520, ImageHeight = 2520, Seed = 42 };
-        doc.ModeData["columns"] = 4;
+        doc.Modes["rotation"] = new JsonObject { ["columns"] = 4 };
         doc.Assets[AssetNames.Original] = [1, 2, 3, 4];
         doc.Assets[AssetNames.Answer] = [5, 6, 7];
         return doc;
@@ -22,7 +23,8 @@ public class PuzzleFileTests
         Assert.Equal(src.Id, back.Id);
         Assert.Equal("rotation", back.ModeId);
         Assert.Equal(42UL, back.Seed);
-        Assert.Equal(4, (int)back.ModeData["columns"]!);
+        Assert.Equal(4, (int)back.OptionsFor("rotation")["columns"]!);
+        Assert.Empty(back.OptionsFor("maze"));   // 설정 없는 종류 → 빈 값 (기본값으로 플레이)
         Assert.Equal(src.Assets[AssetNames.Original], back.Assets[AssetNames.Original]);
         Assert.True(back.HasAnswer);
     }
@@ -44,6 +46,19 @@ public class PuzzleFileTests
         Assert.Throws<PuzzleFileException>(() => PuzzleFile.Load(body));
         var header = (byte[])bytes.Clone(); header[8 + "rotation".Length] ^= 1;   // 너비 바이트
         Assert.Throws<PuzzleFileException>(() => PuzzleFile.Load(header));
+    }
+
+    [Fact]
+    public void Format1_ModeData_MovesToModes()
+    {
+        var old = new PuzzleDocument { ModeId = "sliding", Format = 1, LegacyModeData = new JsonObject { ["columns"] = 5 } };
+        old.Assets[AssetNames.Original] = [1];
+        var back = PuzzleFile.Load(PuzzleFile.Save(old));
+        Assert.Equal(PuzzleDocument.CurrentFormat, back.Format);
+        Assert.Null(back.LegacyModeData);
+        Assert.Equal(5, (int)back.OptionsFor("sliding")["columns"]!);
+        Assert.True(back.HasOptionsFor("sliding"));
+        Assert.False(back.HasOptionsFor("rotation"));
     }
 
     [Fact]

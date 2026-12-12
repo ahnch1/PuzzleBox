@@ -9,6 +9,7 @@ namespace PuzzleBox.LinkPix.Gui;
 /// <summary>같은 값 연결 화면 (기획서 3.5): 경로를 모두 이으면 픽셀 그림 완성 → 답안 이미지로 전환</summary>
 public sealed class LinkPixPage : PlayPageBase
 {
+    protected override string ModeId => LinkPixMode.ModeId;
     readonly LinkPixView _view;
     readonly System.Windows.Forms.Timer _fade = new() { Interval = 30 };
     LinkPixPuzzle? _puzzle;
@@ -30,7 +31,7 @@ public sealed class LinkPixPage : PlayPageBase
 
     protected override Bitmap CreateDisplay(PuzzleDocument puzzle, Bitmap original, Bitmap? answer)
     {
-        var o = LinkPixOptions.FromJson(puzzle.ModeData);
+        var o = LinkPixOptions.FromJson(Options(puzzle));
         var grid = o.Grid(original.Width, original.Height);
         _puzzle = o.Puzzle(grid);
         if (_puzzle == null || o.Palette == null)

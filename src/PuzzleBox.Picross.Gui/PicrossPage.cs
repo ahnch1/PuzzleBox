@@ -11,6 +11,7 @@ namespace PuzzleBox.Picross.Gui;
 /// </summary>
 public sealed class PicrossPage : PlayPageBase
 {
+    protected override string ModeId => PicrossMode.ModeId;
     readonly PicrossView _view;
     readonly System.Windows.Forms.Timer _fade = new() { Interval = 30 };
     PicrossOptions _options = new();
@@ -33,7 +34,7 @@ public sealed class PicrossPage : PlayPageBase
 
     protected override Bitmap CreateDisplay(PuzzleDocument puzzle, Bitmap original, Bitmap? answer)
     {
-        _options = PicrossOptions.FromJson(puzzle.ModeData);
+        _options = PicrossOptions.FromJson(Options(puzzle));
         _grid = _options.Grid(original.Width, original.Height);
         // 정답 칸이 저장돼 있지 않으면 (예전 파일) 지금 픽셀화
         _solution = _options.Solution(_grid) ?? Pixelate.Average(answer ?? original, _grid)

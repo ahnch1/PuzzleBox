@@ -17,13 +17,11 @@ public sealed partial class MainForm
         if (dlg.ShowDialog(this) == DialogResult.OK) OpenPuzzleFile(dlg.FileName);
     }
 
-    /// <summary>퍼즐 파일 열기: 헤더의 모드 Id로 화면을 고르고, 저장된 진행이 있으면 이어 하기</summary>
+    /// <summary>퍼즐 파일 열기: 지금 화면의 종류로 플레이 (종류를 바꾸면 같은 퍼즐을 그 종류로). 저장된 진행이 있으면 이어 하기</summary>
     public void OpenPuzzleFile(string path)
     {
         try
         {
-            var header = PuzzleFile.ReadHeader(path);
-            if (IndexOf(header.ModeId) < 0) throw new PuzzleFileException($"이 버전에 없는 퍼즐 종류입니다: {header.ModeId}");
             // TODO: 비밀번호 퍼즐 (PuzzleFileException.NeedsPassword) → 비밀번호 입력 창
             var doc = PuzzleFile.LoadFile(path);
             _paths[doc.Id] = path;
@@ -36,11 +34,12 @@ public sealed partial class MainForm
     }
 
     /// <summary>에디터 (doc이 있으면 그 퍼즐 수정). 창을 닫지 않고 시험 플레이할 수 있게 모달 아님</summary>
-    void OpenEditor(Core.Model.PuzzleDocument? doc)
+    void OpenEditor(Core.Model.PuzzleDocument? doc, string? modeId = null)
     {
-        var editor = new PuzzleEditorForm(_modules, AppPaths.PuzzleDir, Play);
+        var editor = new PuzzleEditorForm(_modules, AppPaths.PuzzleDir, (d, mode) => Play(d, mode));
         editor.Saved += (path, saved) => _paths[saved.Id] = path;
-        if (doc != null) editor.LoadPuzzle(doc, _paths.GetValueOrDefault(doc.Id));
+        if (doc != null) editor.LoadPuzzle(doc, _paths.GetValueOrDefault(doc.Id), modeId);
+        else if (_current >= 0) editor.SelectMode(_modules[_current].Mode.Id);
         editor.FormClosed += (_, _) => editor.Dispose();
         editor.Show(this);
     }
@@ -49,7 +48,7 @@ public sealed partial class MainForm
     {
         var doc = _current >= 0 ? _pages[_current].Current : null;
         if (doc == null) { MessageBox.Show(this, "지금 화면에 열린 퍼즐이 없습니다.", AppInfo.Title); return; }
-        OpenEditor(doc);
+        OpenEditor(doc, _modules[_current].Mode.Id);   // 지금 플레이 방식의 설정부터 보이게
     }
 
     static string[] DroppedFiles(DragEventArgs e) =>

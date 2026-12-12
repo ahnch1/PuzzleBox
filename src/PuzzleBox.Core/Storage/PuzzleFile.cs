@@ -39,7 +39,7 @@ public static class PuzzleFile
         return Unpack(PuzzleCrypto.Decrypt(key, header.Nonce, cipher, tag, aad));
     }
 
-    /// <summary>복호화 없이 헤더만 (목록 · 모드 판별)</summary>
+    /// <summary>복호화 없이 헤더만 (목록 · 기본 플레이 방식)</summary>
     public static PuzzleFileHeader ReadHeader(string path)
     {
         using var fs = File.OpenRead(path);
@@ -81,6 +81,7 @@ public static class PuzzleFile
             doc = JsonSerializer.Deserialize<PuzzleDocument>(s, PuzzleJson.Options) ?? throw new PuzzleFileException("퍼즐 정보를 읽을 수 없습니다.");
         if (doc.Format > PuzzleDocument.CurrentFormat)
             throw new PuzzleFileException($"더 새 형식의 퍼즐입니다 (형식 {doc.Format}). 앱을 업데이트하세요.");
+        doc.Upgrade();
         foreach (var e in zip.Entries.Where(e => e.FullName.StartsWith(AssetPrefix, StringComparison.Ordinal) && !e.FullName.EndsWith('/')))
         {
             using var s = e.Open();

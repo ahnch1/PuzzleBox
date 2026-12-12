@@ -11,6 +11,7 @@ namespace PuzzleBox.Rotation.Gui;
 /// </summary>
 public sealed class RotationPage : BoardPageBase
 {
+    protected override string ModeId => RotationMode.ModeId;
     RotationBoard? _b;
 
     public RotationPage() : base("회전 퍼즐\n탭: 회전 · 끌어 놓기: 교환")
@@ -27,9 +28,9 @@ public sealed class RotationPage : BoardPageBase
         Board.RevealAnswer = p => _b?.IsCorrect(p) ?? false;
     }
 
-    static (RotationOptions Options, int Step) Settings(PuzzleDocument puzzle)
+    (RotationOptions Options, int Step) Settings(PuzzleDocument puzzle)
     {
-        var o = RotationOptions.FromJson(puzzle.ModeData);
+        var o = RotationOptions.FromJson(Options(puzzle));
         return (o, RotationBoard.StepFor(o.Grid, puzzle.ImageWidth, puzzle.ImageHeight));
     }
 

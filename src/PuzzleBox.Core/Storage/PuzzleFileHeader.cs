@@ -5,7 +5,7 @@ namespace PuzzleBox.Core.Storage;
 
 /// <summary>
 /// 퍼즐 파일 헤더 (암호화하지 않음, 목록 표시용):
-///   "PZBX" | 버전 u16 | 키 방식 u8 | 모드 Id 길이 u8 + UTF-8 | 너비 i32 | 높이 i32 | salt 16 | nonce 12
+///   "PZBX" | 버전 u16 | 키 방식 u8 | 기본 플레이 방식(모드 Id) 길이 u8 + UTF-8 | 너비 i32 | 높이 i32 | salt 16 | nonce 12
 /// 뒤이어 태그 16 + 암호문. 헤더 바이트 전체가 AAD.
 /// </summary>
 public sealed record PuzzleFileHeader(ushort Version, PuzzleKeyKind KeyKind, string ModeId, int Width, int Height, byte[] Salt, byte[] Nonce)

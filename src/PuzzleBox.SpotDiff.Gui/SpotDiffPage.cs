@@ -1,5 +1,6 @@
 using System.Text.Json.Nodes;
 using PuzzleBox.Core.Model;
+using PuzzleBox.Gui.Imaging;
 using PuzzleBox.Gui.Play;
 
 namespace PuzzleBox.SpotDiff.Gui;
@@ -10,6 +11,7 @@ namespace PuzzleBox.SpotDiff.Gui;
 /// </summary>
 public sealed class SpotDiffPage : PlayPageBase
 {
+    protected override string ModeId => SpotDiffMode.ModeId;
     readonly ZoomPanView _a = new(), _b = new();
     readonly TableLayoutPanel _layout;
     readonly System.Windows.Forms.Timer _fx = new() { Interval = 40 };
@@ -44,10 +46,19 @@ public sealed class SpotDiffPage : PlayPageBase
         yield return new ToolStripMenuItem("전체 보기(&F)", null, (_, _) => _a.ResetView(), Keys.Control | Keys.D0);
     }
 
+    protected override string? Unplayable(PuzzleDocument puzzle) => puzzle.HasAnswer ? null :
+        "답안 이미지가 없어 틀린그림 찾기로 플레이할 수 없습니다.\n에디터(Ctrl+E)에서 답안 이미지(다른 곳이 있는 그림)를 넣으세요.";
+
     // 틀린그림은 실루엣 없이 두 그림을 그대로
     protected override Bitmap CreateDisplay(PuzzleDocument puzzle, Bitmap original, Bitmap? answer)
     {
-        _options = SpotDiffOptions.FromJson(puzzle.ModeData);
+        _options = SpotDiffOptions.FromJson(Options(puzzle));
+        if (_options.RegionList.Count == 0 && answer != null && answer.Size == original.Size)
+        {   // 다른 곳을 정해 두지 않은 퍼즐: 두 그림의 차이로 지금 찾음
+            var a = PixelBuffer.From(original);
+            var b = PixelBuffer.From(answer);
+            _options = _options with { Regions = DiffExtractor.Extract(a.Data, b.Data, original.Width, original.Height, _options.DiffThreshold, _options.MinRegionPixels) };
+        }
         return new Bitmap(original);
     }
 

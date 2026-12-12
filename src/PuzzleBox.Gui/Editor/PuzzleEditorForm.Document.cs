@@ -31,8 +31,9 @@ public sealed partial class PuzzleEditorForm
         _originalName.Text = $"{Path.GetFileName(dlg.FileName)}  ({bmp.Width}×{bmp.Height})";
         if (string.IsNullOrWhiteSpace(_title.Text)) _title.Text = Path.GetFileNameWithoutExtension(dlg.FileName);
         _preset.SelectedItem = ImagePreset.Nearest(bmp.Width, bmp.Height);
-        _preview.View = CropView.Center;
+        _preview.View = StartView;
         ApplySource();
+        UpdateFitInfo();
     }
 
     void SetAnswer(Bitmap? bmp, string? name)
@@ -56,11 +57,12 @@ public sealed partial class PuzzleEditorForm
         if (Module == null || _options == null) return null;
         var preset = Preset;
         var doc = _editing ?? new PuzzleDocument { ModeId = Module.Mode.Id, Seed = SeededRandom.NewSeed() };
-        doc.ModeId = Module.Mode.Id;
+        StashOptions();
+        doc.ModeId = Module.Mode.Id;   // 기본 플레이 방식
         doc.Title = _title.Text.Trim();
         doc.ImageWidth = preset.Width;
         doc.ImageHeight = preset.Height;
-        doc.ModeData = _options.SaveOptions();
+        doc.Modes = new Dictionary<string, System.Text.Json.Nodes.JsonObject>(_modeData.Where(m => m.Value.Count > 0), StringComparer.Ordinal);
         doc.Silhouette = _answer == null ? new SilhouetteStyle(SilhouetteKind.None) : CurrentSilhouette;
         doc.Modified = DateTimeOffset.Now;
 
@@ -75,7 +77,7 @@ public sealed partial class PuzzleEditorForm
             else doc.Assets.Remove(AssetNames.Answer);
             // 종류별 자산 ("모드Id/…"): 지난 것을 지우고 지금 것으로
             foreach (var key in doc.Assets.Keys.Where(k => k.Contains('/')).ToList()) doc.Assets.Remove(key);
-            foreach (var (key, bytes) in _options.SaveAssets()) doc.Assets[key] = bytes;
+            foreach (var (key, bytes) in _modeAssets) doc.Assets[key] = bytes;
         }
         finally { Cursor = Cursors.Default; }
         _editing = doc;
@@ -84,7 +86,7 @@ public sealed partial class PuzzleEditorForm
 
     void TestPlay()
     {
-        if (BuildDocument() is { } doc) _play(doc);
+        if (BuildDocument() is { } doc && Module != null) _play(doc, Module.Mode.Id);
     }
 
     void Save(bool saveAs)
@@ -124,8 +126,11 @@ public sealed partial class PuzzleEditorForm
 
     void UpdateFileLabel() => _fileLabel.Text = _path == null ? "아직 저장하지 않음" : Path.GetFileName(_path);
 
-    /// <summary>저장한 퍼즐 다시 열어 수정: 고정 크기 이미지를 그대로 원본으로 (자르기는 확대 1, 가운데)</summary>
-    public void LoadPuzzle(PuzzleDocument doc, string? path)
+    /// <summary>
+    /// 저장한 퍼즐 다시 열어 수정: 고정 크기 이미지를 그대로 원본으로 (자르기는 확대 1, 가운데).
+    /// modeId: 처음 보일 종류별 설정 (없으면 퍼즐의 기본 플레이 방식)
+    /// </summary>
+    public void LoadPuzzle(PuzzleDocument doc, string? path, string? modeId = null)
     {
         _editing = doc;
         _path = path;
@@ -134,16 +139,18 @@ public sealed partial class PuzzleEditorForm
         _original = doc.Assets.TryGetValue(AssetNames.Original, out var o) ? ImageTools.Load(o) : null;
         _originalName.Text = _original == null ? "" : $"퍼즐 이미지 ({_original.Width}×{_original.Height})";
         _preset.SelectedItem = ImagePreset.Find(doc.ImageWidth, doc.ImageHeight) ?? ImagePreset.Square;
-        _preview.View = CropView.Center;
+        _preview.View = StartView;
+        UpdateFitInfo();
         SetAnswer(doc.Assets.TryGetValue(AssetNames.Answer, out var a) ? ImageTools.Load(a) : null, "답안");
         if (doc.Silhouette.Kind != SilhouetteKind.None) LoadSilhouette(doc.Silhouette);
-        int idx = _modules.ToList().FindIndex(m => m.Mode.Id == doc.ModeId);
-        if (idx >= 0)
-        {
-            _mode.SelectedIndex = idx;
-            SwitchMode(doc.ModeData);
-            _options?.LoadAssets(doc.Assets);
-        }
+        _modeData = new(doc.Modes, StringComparer.Ordinal);
+        _modeAssets = doc.Assets.Where(a => a.Key.Contains('/')).ToDictionary(a => a.Key, a => a.Value, StringComparer.Ordinal);
+        // 새 퍼즐용으로 열려 있던 설정 화면은 모으지 않고 닫음
+        _optionsHost.Controls.Clear();
+        _options?.Dispose();
+        _options = null;
+        _optionsMode = null;
+        SelectMode(modeId ?? doc.ModeId);
         UpdateFileLabel();
     }
 
