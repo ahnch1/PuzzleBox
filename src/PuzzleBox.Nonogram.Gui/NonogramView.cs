@@ -1,28 +1,28 @@
-namespace PuzzleBox.Picross.Gui;
+namespace PuzzleBox.Nonogram.Gui;
 
 /// <summary>
-/// 피크로스 판: 위 · 왼쪽 숫자 힌트 + 격자. 왼쪽 끌기: 칠하기(칠한 칸에서 시작하면 지우기),
+/// 노노그램 판: 위 · 왼쪽 숫자 힌트 + 격자. 왼쪽 끌기: 칠하기(칠한 칸에서 시작하면 지우기),
 /// 오른쪽 끌기: X 표시. 끌기는 처음 움직인 방향의 줄로 고정. 완성하면 격자 위로 답안이 드러남
 /// </summary>
-public sealed class PicrossView : Control
+public sealed class NonogramView : Control
 {
     static readonly Color Ink = Color.FromArgb(44, 62, 80);
-    PicrossGame? _game;
+    NonogramGame? _game;
     Bitmap? _final;
     float _cell = 20, _done;
     PointF _origin;                // 격자 왼쪽 위 (화면)
     int _hover = -1, _start = -1, _axis;   // _axis: 0 정함 전, 1 가로, 2 세로
-    PicrossMark _paint;
+    NonogramMark _paint;
 
     public event Action? StrokeEnded;
 
-    public PicrossView()
+    public NonogramView()
     {
         SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.UserPaint | ControlStyles.ResizeRedraw | ControlStyles.Selectable, true);
         BackColor = Color.FromArgb(242, 242, 247);
     }
 
-    public void SetGame(PicrossGame game, Bitmap final) { _game = game; _final = final; _done = 0; LayoutBoard(); Invalidate(); }
+    public void SetGame(NonogramGame game, Bitmap final) { _game = game; _final = final; _done = 0; LayoutBoard(); Invalidate(); }
 
     /// <summary>완성 후 답안이 드러나는 정도 (0~1)</summary>
     public float Done { get => _done; set { _done = value; Invalidate(); } }
@@ -73,8 +73,8 @@ public sealed class PicrossView : Control
         {
             var (c, r) = grid.CellOf(i);
             var rect = CellRect(c, r);
-            if (_game[i] == PicrossMark.Filled) g.FillRectangle(ink, RectangleF.Inflate(rect, -0.5f, -0.5f));
-            else if (_game[i] == PicrossMark.Cross)
+            if (_game[i] == NonogramMark.Filled) g.FillRectangle(ink, RectangleF.Inflate(rect, -0.5f, -0.5f));
+            else if (_game[i] == NonogramMark.Cross)
             {
                 float m = _cell * 0.28f;
                 g.DrawLine(cross, rect.Left + m, rect.Top + m, rect.Right - m, rect.Bottom - m);
@@ -133,8 +133,8 @@ public sealed class PicrossView : Control
         int cell = CellAt(e.Location);
         if (cell < 0) return;
         _paint = e.Button == MouseButtons.Right
-            ? (_game[cell] == PicrossMark.Cross ? PicrossMark.None : PicrossMark.Cross)
-            : (_game[cell] == PicrossMark.Filled ? PicrossMark.None : PicrossMark.Filled);
+            ? (_game[cell] == NonogramMark.Cross ? NonogramMark.None : NonogramMark.Cross)
+            : (_game[cell] == NonogramMark.Filled ? NonogramMark.None : NonogramMark.Filled);
         _start = cell; _axis = 0;
         _game.BeginStroke();
         _game.Set(cell, _paint);

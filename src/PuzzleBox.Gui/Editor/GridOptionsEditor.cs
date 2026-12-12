@@ -1,26 +1,32 @@
 using System.Text.Json.Nodes;
 using PuzzleBox.Core.Grid;
+using PuzzleBox.Core.Imaging;
 using PuzzleBox.Core.Model;
+using PuzzleBox.Gui.Play;
 
 namespace PuzzleBox.Gui.Editor;
 
-/// <summary>격자 크기 설정 (가로 × 세로, square면 한 값) + 선택 체크 하나. 회전 · 슬라이딩 등 격자 퍼즐 공용</summary>
+/// <summary>격자 에디터 값: 크기 · 체크 하나 · 그림 방식(원본 / 양자화 블럭 수 · 색 수)</summary>
+public sealed record GridEditorValues(GridSize Grid, bool Check = false, ImageStyle Style = ImageStyle.Original, int QuantSize = 32, int QuantColors = 8);
+
+/// <summary>격자 크기 설정 (가로 × 세로, square면 한 값) + 선택 체크 하나 + 선택 그림 방식. 회전 · 슬라이딩 등 격자 퍼즐 공용</summary>
 public sealed class GridOptionsEditor : ModeOptionsEditor
 {
     readonly NumericUpDown _cols, _rows;
     readonly Label _info = new() { AutoSize = true, ForeColor = Theme.Muted, Margin = new Padding(3, 6, 3, 3) };
     readonly bool _square;
-    readonly Func<JsonObject, GridSize> _read;
-    readonly Func<GridSize, bool, JsonObject> _write;
-    readonly Func<JsonObject, bool>? _readCheck;
+    readonly Func<JsonObject, GridEditorValues> _read;
+    readonly Func<GridEditorValues, JsonObject> _write;
     readonly CheckBox? _check;
+    readonly ImageStyleControls? _style;
     ImagePreset? _preset;
 
-    /// <param name="check">체크 상자 글 (null이면 없음). readCheck로 읽고 write의 두 번째 값으로 씀</param>
-    public GridOptionsEditor(int min, int max, bool square, Func<JsonObject, GridSize> read, Func<GridSize, bool, JsonObject> write,
-        string? check = null, Func<JsonObject, bool>? readCheck = null)
+    /// <param name="check">체크 상자 글 (null이면 없음, 값은 GridEditorValues.Check)</param>
+    /// <param name="imageStyle">그림 방식(원본 / 양자화) 고르기를 보일지</param>
+    public GridOptionsEditor(int min, int max, bool square, Func<JsonObject, GridEditorValues> read, Func<GridEditorValues, JsonObject> write,
+        string? check = null, bool imageStyle = false)
     {
-        _square = square; _read = read; _write = write; _readCheck = readCheck;
+        _square = square; _read = read; _write = write;
         AutoSize = true;
         AutoSizeMode = AutoSizeMode.GrowAndShrink;
         _cols = new NumericUpDown { Minimum = min, Maximum = max, Width = 56 };
@@ -39,6 +45,12 @@ public sealed class GridOptionsEditor : ModeOptionsEditor
             _check.CheckedChanged += (_, _) => OnChanged();
             flow.Controls.Add(_check);
         }
+        if (imageStyle)
+        {
+            flow.SetFlowBreak(flow.Controls[^1], true);
+            _style = new ImageStyleControls(flow.Controls);
+            _style.Changed += OnChanged;
+        }
         Controls.Add(flow);
         _cols.ValueChanged += (_, _) => { if (_square) _rows.Value = _cols.Value; Update2(); };
         _rows.ValueChanged += (_, _) => Update2();
@@ -56,13 +68,15 @@ public sealed class GridOptionsEditor : ModeOptionsEditor
 
     public override void LoadOptions(JsonObject data)
     {
-        var g = _read(data);
-        _cols.Value = Math.Clamp(g.Columns, (int)_cols.Minimum, (int)_cols.Maximum);
-        _rows.Value = Math.Clamp(g.Rows, (int)_rows.Minimum, (int)_rows.Maximum);
-        if (_check != null) _check.Checked = _readCheck?.Invoke(data) ?? false;
+        var v = _read(data);
+        _cols.Value = Math.Clamp(v.Grid.Columns, (int)_cols.Minimum, (int)_cols.Maximum);
+        _rows.Value = Math.Clamp(v.Grid.Rows, (int)_rows.Minimum, (int)_rows.Maximum);
+        if (_check != null) _check.Checked = v.Check;
+        _style?.Show(v.Style, v.QuantSize, v.QuantColors);
     }
 
-    public override JsonObject SaveOptions() => _write(PreviewGrid!.Value, _check?.Checked ?? false);
+    public override JsonObject SaveOptions() => _write(new GridEditorValues(PreviewGrid!.Value, _check?.Checked ?? false,
+        _style?.Style ?? ImageStyle.Original, _style?.Size ?? 32, _style?.Colors ?? 8));
     public override GridSize? PreviewGrid => new GridSize((int)_cols.Value, (int)_rows.Value);
     public override void SetImageSize(ImagePreset preset) { _preset = preset; Update2(); }
 }

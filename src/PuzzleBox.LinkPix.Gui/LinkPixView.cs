@@ -3,8 +3,9 @@ using System.Drawing.Drawing2D;
 namespace PuzzleBox.LinkPix.Gui;
 
 /// <summary>
-/// 같은 값 연결 판: 숫자 칸(색 숫자)에서 끌어 경로를 그림, 되돌아가면 지워짐, 맞는 끝에서 놓으면 연결.
-/// 1은 누르기만. 이어진 칸을 누르면 그 연결을 지움. 완성하면 픽셀 그림 → 답안 이미지
+/// Link-a-Pix 판: 숫자 칸(색 숫자)에서 끌어 경로를 그림, 되돌아가면 지워짐, 맞는 끝에서 놓으면 연결.
+/// 1은 누르기만. 이어진 칸을 누르면 그 연결을 지움. 빈 배경 칸(블럭 아님)은 비워 두고 지나갈 수 없음.
+/// 완성하면 픽셀 그림 → 답안 이미지 (빈 칸 자리까지 그림 전체가 서서히 나타남)
 /// </summary>
 public sealed class LinkPixView : Control
 {
@@ -69,18 +70,14 @@ public sealed class LinkPixView : Control
         if (_game == null) return;
         var grid = _game.Puzzle.Grid;
         var area = new RectangleF(_origin.X, _origin.Y, grid.Columns * _cell, grid.Rows * _cell);
-        g.FillRectangle(Brushes.White, area);
+        DrawBoard(g, area);
         for (int i = 0; i < _game.Links.Count; i++)
         {
             var link = _game.Links[i];
             using var fill = new SolidBrush(_palette[_game.Puzzle.Colors[link[0]]]);
             foreach (int c in link) g.FillRectangle(fill, CellRect(c));
         }
-        using (var line = new Pen(Color.FromArgb(215, 218, 222)))
-        {
-            for (int c = 0; c <= grid.Columns; c++) g.DrawLine(line, area.Left + c * _cell, area.Top, area.Left + c * _cell, area.Bottom);
-            for (int r = 0; r <= grid.Rows; r++) g.DrawLine(line, area.Left, area.Top + r * _cell, area.Right, area.Top + r * _cell);
-        }
+        DrawGridLines(g, area);
         g.SmoothingMode = SmoothingMode.AntiAlias;
         foreach (var link in _game.Links) DrawPath(g, link, Color.FromArgb(90, Ink(_palette[_game.Puzzle.Colors[link[0]]])), _cell * 0.14f);
         if (_stroke.Count > 0)
@@ -108,6 +105,31 @@ public sealed class LinkPixView : Control
             g.InterpolationMode = InterpolationMode.HighQualityBilinear;
             g.DrawImage(_final, Rectangle.Round(area), 0, 0, _final.Width, _final.Height, GraphicsUnit.Pixel, attr);
         }
+    }
+
+    /// <summary>판 바탕: 블럭 칸은 흰색, 빈 배경 칸(블럭 아님)은 둘레와 같은 색으로 비워 둠</summary>
+    void DrawBoard(Graphics g, RectangleF area)
+    {
+        var puzzle = _game!.Puzzle;
+        if (puzzle.BlockCount == puzzle.Grid.Count) { g.FillRectangle(Brushes.White, area); return; }
+        for (int i = 0; i < puzzle.Grid.Count; i++)
+            if (!puzzle.IsEmpty(i)) g.FillRectangle(Brushes.White, CellRect(i));
+    }
+
+    /// <summary>칸 선: 모든 칸이 블럭이면 판 전체, 아니면 블럭 칸 둘레만</summary>
+    void DrawGridLines(Graphics g, RectangleF area)
+    {
+        var puzzle = _game!.Puzzle;
+        var grid = puzzle.Grid;
+        using var line = new Pen(Color.FromArgb(215, 218, 222));
+        if (puzzle.BlockCount == grid.Count)
+        {
+            for (int c = 0; c <= grid.Columns; c++) g.DrawLine(line, area.Left + c * _cell, area.Top, area.Left + c * _cell, area.Bottom);
+            for (int r = 0; r <= grid.Rows; r++) g.DrawLine(line, area.Left, area.Top + r * _cell, area.Right, area.Top + r * _cell);
+            return;
+        }
+        for (int i = 0; i < grid.Count; i++)
+            if (!puzzle.IsEmpty(i)) { var r = CellRect(i); g.DrawRectangle(line, r.X, r.Y, r.Width, r.Height); }
     }
 
     void DrawPath(Graphics g, IReadOnlyList<int> path, Color color, float width)

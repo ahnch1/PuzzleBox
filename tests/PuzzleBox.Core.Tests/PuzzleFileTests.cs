@@ -62,6 +62,18 @@ public class PuzzleFileTests
     }
 
     [Fact]
+    public void Format2_RenamedModeId_Upgraded()
+    {
+        var old = new PuzzleDocument { ModeId = "picross", Format = 2 };
+        old.Modes["picross"] = new JsonObject { ["size"] = 15 };
+        old.Assets[AssetNames.Original] = [1];
+        var back = PuzzleFile.Load(PuzzleFile.Save(old));
+        Assert.Equal("nonogram", back.ModeId);
+        Assert.False(back.Modes.ContainsKey("picross"));
+        Assert.Equal(15, (int)back.OptionsFor("nonogram")["size"]!);
+    }
+
+    [Fact]
     public void NotAPuzzle_Rejected() =>
         Assert.Throws<PuzzleFileException>(() => PuzzleFile.Load(new byte[100]));
 }

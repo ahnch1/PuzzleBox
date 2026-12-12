@@ -7,7 +7,8 @@ namespace PuzzleBox.LinkPix;
 public readonly record struct LinkClue(int Number, int Color);
 
 /// <summary>
-/// 같은 값 연결 퍼즐: 칸마다 색 + 정답 경로(모든 칸을 덮음). 경로 끝 칸에 숫자 힌트.
+/// Link-a-Pix 퍼즐: 칸마다 색 + 정답 경로(블럭 칸을 모두 덮음). 경로 끝 칸에 숫자 힌트.
+/// 색이 Empty(-1)인 칸은 빈 배경: 경로 · 숫자 없음, 경로가 지나갈 수 없음.
 /// 생성: 같은 색 칸을 무작위 경로로 나누고 짧은 경로를 이어 붙임
 /// </summary>
 public sealed class LinkPixPuzzle
@@ -16,6 +17,12 @@ public sealed class LinkPixPuzzle
     public int[] Colors { get; }
     public List<int[]> Paths { get; }
     public Dictionary<int, LinkClue> Clues { get; } = new();
+
+    /// <summary>빈 배경 칸의 색 (블럭이 아닌 칸)</summary>
+    public const int Empty = -1;
+    public bool IsEmpty(int cell) => Colors[cell] < 0;
+    /// <summary>블럭 칸 수 (경로가 덮어야 하는 칸)</summary>
+    public int BlockCount => Colors.Count(c => c >= 0);
 
     public LinkPixPuzzle(GridSize grid, int[] colors, List<int[]> paths)
     {
@@ -28,7 +35,7 @@ public sealed class LinkPixPuzzle
         }
     }
 
-    /// <summary>경로가 모든 칸을 한 번씩 덮고, 이어져 있고, 한 색인지</summary>
+    /// <summary>경로가 블럭 칸을 모두 한 번씩 덮고(빈 칸은 덮지 않음), 이어져 있고, 한 색인지</summary>
     public bool IsValid
     {
         get
@@ -36,7 +43,7 @@ public sealed class LinkPixPuzzle
             var seen = new bool[Grid.Count];
             foreach (var p in Paths)
             {
-                if (p.Length == 0) return false;
+                if (p.Length == 0 || p[0] < 0 || p[0] >= Grid.Count || Colors[p[0]] < 0) return false;
                 for (int i = 0; i < p.Length; i++)
                 {
                     if (p[i] < 0 || p[i] >= Grid.Count || seen[p[i]] || Colors[p[i]] != Colors[p[0]]) return false;
@@ -44,7 +51,8 @@ public sealed class LinkPixPuzzle
                     if (i > 0 && !Adjacent(p[i - 1], p[i])) return false;
                 }
             }
-            return seen.All(s => s);
+            for (int i = 0; i < Grid.Count; i++) if (seen[i] != (Colors[i] >= 0)) return false;
+            return true;
         }
     }
 
@@ -63,7 +71,7 @@ public sealed class LinkPixPuzzle
         if (r < Grid.Rows - 1) yield return cell + Grid.Columns;
     }
 
-    /// <summary>같은 색 칸을 무작위 경로로 나눔 (경로 길이 maxLength 이하)</summary>
+    /// <summary>같은 색 칸을 무작위 경로로 나눔 (경로 길이 maxLength 이하). 빈 칸(Empty)은 건너뜀 → 빈 칸이 없으면 예전과 같은 결과</summary>
     public static LinkPixPuzzle Generate(GridSize grid, int[] colors, int maxLength, ulong seed)
     {
         var rng = new SeededRandom(seed);
@@ -74,7 +82,7 @@ public sealed class LinkPixPuzzle
         rng.Shuffle(order);
         foreach (int start in order)
         {
-            if (owner[start] >= 0) continue;
+            if (owner[start] >= 0 || colors[start] < 0) continue;
             int target = 2 + rng.Next(Math.Max(1, maxLength - 1));
             var path = new List<int> { start };
             owner[start] = paths.Count;

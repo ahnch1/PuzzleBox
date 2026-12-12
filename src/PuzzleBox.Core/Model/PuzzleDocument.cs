@@ -10,8 +10,11 @@ namespace PuzzleBox.Core.Model;
 /// </summary>
 public sealed class PuzzleDocument
 {
-    /// <summary>파일 형식 버전 (구조가 바뀌면 올리고 불러올 때 변환). 2: 종류 하나의 ModeData → 종류별 Modes</summary>
-    public const int CurrentFormat = 2;
+    /// <summary>
+    /// 파일 형식 버전 (구조가 바뀌면 올리고 불러올 때 변환).
+    /// 2: 종류 하나의 ModeData → 종류별 Modes. 3: 모드 Id 이름 바꿈 (picross → nonogram, ModeIds)
+    /// </summary>
+    public const int CurrentFormat = 3;
 
     public int Format { get; set; } = CurrentFormat;
     public Guid Id { get; set; } = Guid.NewGuid();
@@ -45,6 +48,10 @@ public sealed class PuzzleDocument
             if (!Modes.ContainsKey(ModeId)) Modes[ModeId] = LegacyModeData;
             LegacyModeData = null;
         }
+        // 이름이 바뀐 모드 Id
+        ModeId = Core.Modes.ModeIds.Current(ModeId);
+        foreach (var (old, now) in Core.Modes.ModeIds.Renamed)
+            if (Modes.Remove(old, out var data) && !Modes.ContainsKey(now)) Modes[now] = data;
         Format = CurrentFormat;
     }
 

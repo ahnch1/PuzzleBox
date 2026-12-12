@@ -17,6 +17,7 @@ public sealed class RotationPage : BoardPageBase
     RotationBoard? _b;
     readonly ComboBox _columns, _rows;
     readonly CheckBox _rotate;
+    readonly ImageStyleControls _style;
 
     public RotationPage() : base("회전 퍼즐\n탭: 회전 · 끌어 놓기: 교환")
     {
@@ -25,6 +26,7 @@ public sealed class RotationPage : BoardPageBase
         _columns = bar.AddChoice("가로", RotationOptions.MinSize, RotationOptions.MaxSize, 4);
         _rows = bar.AddChoice("× 세로", RotationOptions.MinSize, RotationOptions.MaxSize, 4);
         _rotate = bar.AddCheck("회전 포함", true);
+        _style = new ImageStyleControls(bar.Controls);
         bar.AddButton("새 퍼즐 (섞기)", NewShuffle);
         Controls.Add(bar);
         Board.CellClicked += (pos, button) =>
@@ -52,10 +54,12 @@ public sealed class RotationPage : BoardPageBase
         PlaySettingsBar.Select(_columns, o.Grid.Columns);
         PlaySettingsBar.Select(_rows, o.Grid.Rows);
         _rotate.Checked = o.Rotate;
+        _style.Show(o.Style, o.QuantSize, o.QuantColors);
     }
 
     protected override JsonObject? ReadSettings(JsonObject current) =>
-        (RotationOptions.FromJson(current) with { Columns = PlaySettingsBar.Value(_columns), Rows = PlaySettingsBar.Value(_rows), Rotate = _rotate.Checked }).ToJson();
+        (RotationOptions.FromJson(current) with { Columns = PlaySettingsBar.Value(_columns), Rows = PlaySettingsBar.Value(_rows), Rotate = _rotate.Checked,
+            Style = _style.Style, QuantSize = _style.Size, QuantColors = _style.Colors }).ToJson();
 
     static int StepFor(PuzzleDocument puzzle, Core.Grid.GridSize grid) => RotationBoard.StepFor(grid, puzzle.ImageWidth, puzzle.ImageHeight);
 
@@ -77,10 +81,12 @@ public sealed class RotationPage : BoardPageBase
     void Bind(RotationBoard b)
     {
         _b = b;
+        var o = Opts;
+        var image = UseBoardImage(o.Style, o.QuantSize, o.QuantColors);   // 원본 또는 양자화 그림
         Board.Grid = b.Grid;
-        if (DisplayImage != null)
+        if (image != null)
         {
-            var (classes, sym) = TileSimilarity.Analyze(DisplayImage, b.Grid);
+            var (classes, sym) = TileSimilarity.Analyze(image, b.Grid);
             if (b.Step == 2) for (int i = 0; i < sym.Length; i++) sym[i] &= 0b0100;   // 직사각형 타일은 180°만
             b.SetEquivalence(classes, sym);
         }

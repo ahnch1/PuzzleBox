@@ -22,8 +22,17 @@ public static class AppPaths
     /// <summary>예전(형식 1) 진행 파일: 퍼즐 Id 하나에 하나</summary>
     public static string LegacyProgressPath(Guid puzzleId) => Path.Combine(SaveDir, puzzleId.ToString("N") + Core.Storage.ProgressFile.Extension);
 
-    /// <summary>이 퍼즐을 이 종류로 하던 진행 (없으면 null). 예전 진행 파일은 같은 종류일 때만</summary>
-    public static Core.Model.ProgressDocument? LoadProgress(Guid puzzleId, string modeId) =>
-        Core.Storage.ProgressFile.TryLoad(ProgressPath(puzzleId, modeId))
-        ?? (Core.Storage.ProgressFile.TryLoad(LegacyProgressPath(puzzleId)) is { } old && old.ModeId == modeId ? old : null);
+    /// <summary>
+    /// 이 퍼즐을 이 종류로 하던 진행 (없으면 null). 모드 Id가 바뀐 종류는 예전 Id 파일도 (ModeIds),
+    /// 예전(형식 1) 진행 파일은 같은 종류일 때만
+    /// </summary>
+    public static Core.Model.ProgressDocument? LoadProgress(Guid puzzleId, string modeId)
+    {
+        var p = Core.Storage.ProgressFile.TryLoad(ProgressPath(puzzleId, modeId));
+        foreach (var old in Core.Modes.ModeIds.OldIdsOf(modeId)) p ??= Core.Storage.ProgressFile.TryLoad(ProgressPath(puzzleId, old));
+        p ??= Core.Storage.ProgressFile.TryLoad(LegacyProgressPath(puzzleId));
+        if (p == null) return null;
+        p.ModeId = Core.Modes.ModeIds.Current(p.ModeId);
+        return p.ModeId == modeId ? p : null;
+    }
 }

@@ -32,7 +32,7 @@ public sealed partial class HiddenLayoutForm : Form
         foreach (var item in Items)
             if (item.Asset != null && Assets.TryGetValue(item.Asset, out var png)) _sources[item.Id] = ImageTools.Load(png);
 
-        AppBranding.Apply(this, "숨은그림 배치");
+        AppBranding.Apply(this, "숨은그림 배치", editor: true);
         Font = Theme.UiFont;
         Size = new Size(1300, 860);
         StartPosition = FormStartPosition.CenterParent;

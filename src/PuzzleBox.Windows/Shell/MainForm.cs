@@ -22,6 +22,7 @@ public sealed partial class MainForm : Form
     readonly Label _header = new() { Dock = DockStyle.Top, Height = 40, Font = new Font("맑은 고딕", 12f, FontStyle.Bold), TextAlign = ContentAlignment.MiddleLeft, Padding = new Padding(14, 0, 0, 0), BackColor = Color.White };
     readonly Panel _accent = new() { Dock = DockStyle.Top, Height = 3 };
     readonly ToolStripMenuItem _fileMenu = new("파일(&F)");
+    readonly ToolStripMenuItem _helpMenu = new("도움말(&H)");
     readonly System.Windows.Forms.Timer _autosave = new() { Interval = 30_000 };
     int _current = -1;
     PuzzleDocument? _last;   // 마지막으로 연 퍼즐 (종류를 바꾸면 이 퍼즐을 그 종류로)
@@ -57,6 +58,12 @@ public sealed partial class MainForm : Form
             new ToolStripSeparator(),
             new ToolStripMenuItem("끝내기(&X)", null, (_, _) => Close()),
         });
+
+        _helpMenu.DropDownItems.Add(new ToolStripMenuItem("PuzzleBox 정보(&A)…", null, (_, _) =>
+        {
+            using var about = new AboutForm(_modules);
+            about.ShowDialog(this);
+        }));
 
         var content = new Panel { Dock = DockStyle.Fill };
         content.Controls.Add(_host);
@@ -98,6 +105,7 @@ public sealed partial class MainForm : Form
         _menu.Items.Clear();
         _menu.Items.Add(_fileMenu);
         if (_current >= 0) _menu.Items.AddRange(_pages[_current].Menus);
+        _menu.Items.Add(_helpMenu);   // 도움말은 늘 맨 끝
     }
 
     int IndexOf(string modeId) => _modules.ToList().FindIndex(m => m.Mode.Id == modeId);

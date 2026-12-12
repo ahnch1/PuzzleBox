@@ -1,27 +1,34 @@
 using PuzzleBox.Core.Grid;
+using PuzzleBox.Core.Imaging;
 using PuzzleBox.Gui.Imaging;
 
-namespace PuzzleBox.Picross.Gui;
+namespace PuzzleBox.Nonogram.Gui;
 
 /// <summary>
-/// 에디터용 작은 픽셀 판 (보기 전용): 설정대로 픽셀화한 정답 칸, 풀이로 정할 수 없는 칸은 빨간 테두리.
-/// Solution: 플레이 화면과 에디터가 같은 방법으로 정답 칸을 만듦
+/// 에디터용 작은 픽셀 판 (보기 전용): 설정대로 만든 정답 칸, 풀이로 정할 수 없는 칸은 빨간 테두리.
+/// Solution · Quantize: 플레이 화면과 에디터가 같은 방법으로 정답 칸을 만듦
 /// </summary>
-public sealed class PicrossPreview : Control
+public sealed class NonogramPreview : Control
 {
     GridSize _grid = new(10, 10);
     bool[] _cells = new bool[100];
     HashSet<int> _bad = new();
 
-    public PicrossPreview()
+    public NonogramPreview()
     {
         SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.UserPaint | ControlStyles.ResizeRedraw, true);
         Size = new Size(250, 250);
     }
 
-    /// <summary>그림(답안, 없으면 원본)을 설정대로 픽셀화한 정답 칸</summary>
-    public static bool[] Solution(Bitmap image, PicrossOptions options, GridSize grid) =>
-        options.Solution(Pixelate.Average(image, grid).Select(Pixelate.Luminance).ToArray());
+    /// <summary>그림(답안, 없으면 원본) → 설정대로 정답 칸 (평균: 칸 평균 밝기, 양자화: K색 블럭 그림의 색 밝기)</summary>
+    public static bool[] Solution(Bitmap image, NonogramOptions options, GridSize grid) =>
+        options.Method == NonogramMethod.Quantize
+            ? options.Solution(Quantize(image, options, grid))
+            : options.Solution(Pixelate.Average(image, grid).Select(Pixelate.Luminance).ToArray());
+
+    /// <summary>양자화 방식의 블럭 그림 (기준 밝기 · 반전과 무관 → 캐시해 두고 기준만 바꿔 쓸 수 있음)</summary>
+    public static BlockImage Quantize(Bitmap image, NonogramOptions options, GridSize grid) =>
+        BlockImaging.Quantize(image, grid, options.Colors);
 
     public void Set(GridSize grid, bool[] cells, IEnumerable<int> undetermined)
     {

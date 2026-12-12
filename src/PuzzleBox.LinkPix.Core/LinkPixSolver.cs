@@ -2,7 +2,7 @@ namespace PuzzleBox.LinkPix;
 
 /// <summary>
 /// 해 개수 세기 (기획서 3.5: 해가 하나뿐인지 검사). 숫자 칸마다 가능한 경로(같은 숫자 · 색 끝, 숫자 칸을 지나지 않음)를
-/// 모두 만든 뒤, 모든 칸을 한 번씩 덮는 조합을 되짚기로 찾음 (경로 후보가 가장 적은 숫자부터, 막힌 칸이 생기면 되돌림)
+/// 모두 만든 뒤(빈 칸은 지나가지 않음), 블럭 칸을 모두 한 번씩 덮는 조합을 되짚기로 찾음 (경로 후보가 가장 적은 숫자부터, 막힌 칸이 생기면 되돌림)
 /// </summary>
 public static class LinkPixSolver
 {
@@ -26,6 +26,7 @@ public static class LinkPixSolver
         var alive = cellPaths.Select(l => l.Count).ToArray();
         var conflict = new int[cands.Count];
         var covered = new bool[grid.Count];
+        for (int i = 0; i < grid.Count; i++) covered[i] = puzzle.IsEmpty(i);   // 빈 칸은 덮지 않아도 됨
         var chosen = new List<int>();
         int found = 0, nodes = 0;
         bool truthSeen = false;
@@ -102,7 +103,7 @@ public static class LinkPixSolver
             if (!targets.Any(t => Dist(cur, t) <= left && (left - Dist(cur, t)) % 2 == 0)) return;
             foreach (int n in p.Neighbors(cur))
             {
-                if (used.Contains(n)) continue;
+                if (used.Contains(n) || p.IsEmpty(n)) continue;   // 빈 칸은 지나갈 수 없음
                 bool isClue = p.Clues.ContainsKey(n);
                 if (isClue && !(left == 1 && tset.Contains(n))) continue;
                 path.Add(n); used.Add(n);

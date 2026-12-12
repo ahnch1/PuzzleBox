@@ -22,6 +22,12 @@
 
   <ItemGroup>
     <EmbeddedResource Include="app.ico" LogicalName="PuzzleBox.Windows.app.ico" />
+    <EmbeddedResource Include="editor.ico" LogicalName="PuzzleBox.Windows.editor.ico" />
+  </ItemGroup>
+
+  <!-- 빌드 날짜 (도움말 › 정보에 표시) -->
+  <ItemGroup>
+    <AssemblyMetadata Include="BuildDate" Value="$([System.DateTime]::Now.ToString('yyyy-MM-dd HH:mm'))" />
   </ItemGroup>
 
   <ItemGroup>
@@ -34,7 +40,7 @@
     <ProjectReference Include="..\PuzzleBox.Rotation.Gui\PuzzleBox.Rotation.Gui.csproj" />
     <ProjectReference Include="..\PuzzleBox.Sliding.Gui\PuzzleBox.Sliding.Gui.csproj" />
     <ProjectReference Include="..\PuzzleBox.Jigsaw.Gui\PuzzleBox.Jigsaw.Gui.csproj" />
-    <ProjectReference Include="..\PuzzleBox.Picross.Gui\PuzzleBox.Picross.Gui.csproj" />
+    <ProjectReference Include="..\PuzzleBox.Nonogram.Gui\PuzzleBox.Nonogram.Gui.csproj" />
     <ProjectReference Include="..\PuzzleBox.LinkPix.Gui\PuzzleBox.LinkPix.Gui.csproj" />
     <ProjectReference Include="..\PuzzleBox.HiddenObject.Gui\PuzzleBox.HiddenObject.Gui.csproj" />
     <ProjectReference Include="..\PuzzleBox.SpotDiff.Gui\PuzzleBox.SpotDiff.Gui.csproj" />

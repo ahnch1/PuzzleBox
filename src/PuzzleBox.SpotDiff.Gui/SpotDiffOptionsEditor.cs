@@ -90,7 +90,7 @@ public sealed class SpotDiffPreviewForm : Form
 {
     public SpotDiffPreviewForm(Bitmap original, Bitmap answer, IReadOnlyList<DiffRegion> regions)
     {
-        AppBranding.Apply(this, "틀린 곳 미리 보기");
+        AppBranding.Apply(this, "틀린 곳 미리 보기", editor: true);
         Font = Theme.UiFont;
         Size = new Size(1300, 860);
         StartPosition = FormStartPosition.CenterParent;

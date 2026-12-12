@@ -3,7 +3,7 @@ using PuzzleBox.Core.Grid;
 namespace PuzzleBox.Gui.Imaging;
 
 /// <summary>
-/// 픽셀화 (피크로스 · 같은 값 연결 공용): 칸마다 평균 색 (투명한 곳은 흰색 위에 합성)
+/// 픽셀화 (노노그램 · Link-a-Pix 공용): 칸마다 평균 색 (투명한 곳은 흰색 위에 합성)
 /// </summary>
 public static class Pixelate
 {

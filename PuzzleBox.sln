@@ -33,9 +33,9 @@ Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Minesweeper", "Minesweeper"
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "PuzzleBox.Minesweeper.Core", "src\PuzzleBox.Minesweeper.Core\PuzzleBox.Minesweeper.Core.csproj", "{60E0FED9-8CC1-46E6-B78C-AD0828201046}"
 EndProject
-Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Picross", "Picross", "{DED94EB7-690B-42FB-AE47-A4AE90DF5C87}"
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Nonogram", "Nonogram", "{DED94EB7-690B-42FB-AE47-A4AE90DF5C87}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "PuzzleBox.Picross.Core", "src\PuzzleBox.Picross.Core\PuzzleBox.Picross.Core.csproj", "{6D3F10B3-D053-400D-8B3B-C0A328AB8741}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "PuzzleBox.Nonogram.Core", "src\PuzzleBox.Nonogram.Core\PuzzleBox.Nonogram.Core.csproj", "{6D3F10B3-D053-400D-8B3B-C0A328AB8741}"
 EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Rotation", "Rotation", "{DA339C13-D67B-4338-9DD0-C163CD018758}"
 EndProject
@@ -63,7 +63,7 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "PuzzleBox.Maze.Gui", "src\P
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "PuzzleBox.Minesweeper.Gui", "src\PuzzleBox.Minesweeper.Gui\PuzzleBox.Minesweeper.Gui.csproj", "{41E0BD81-1246-4C06-A5D8-C7BFAEACF1D7}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "PuzzleBox.Picross.Gui", "src\PuzzleBox.Picross.Gui\PuzzleBox.Picross.Gui.csproj", "{510B88D4-1A78-4D66-B7A9-DA7434D43B13}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "PuzzleBox.Nonogram.Gui", "src\PuzzleBox.Nonogram.Gui\PuzzleBox.Nonogram.Gui.csproj", "{510B88D4-1A78-4D66-B7A9-DA7434D43B13}"
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "PuzzleBox.Rotation.Gui", "src\PuzzleBox.Rotation.Gui\PuzzleBox.Rotation.Gui.csproj", "{D14E7355-E075-4FEF-9F0D-7516FEC67B3E}"
 EndProject

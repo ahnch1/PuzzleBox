@@ -1,6 +1,6 @@
 namespace PuzzleBox.Core.Grid;
 
-/// <summary>격자 크기와 칸 ↔ 이미지 영역 변환 (회전 · 슬라이딩 · 피크로스 · 지뢰찾기 · 미로 공용)</summary>
+/// <summary>격자 크기와 칸 ↔ 이미지 영역 변환 (회전 · 슬라이딩 · 노노그램 · 지뢰찾기 · 미로 공용)</summary>
 public readonly record struct GridSize(int Columns, int Rows)
 {
     public int Count => Columns * Rows;

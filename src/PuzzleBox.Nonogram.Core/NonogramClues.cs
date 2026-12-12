@@ -1,15 +1,15 @@
 using PuzzleBox.Core.Grid;
 
-namespace PuzzleBox.Picross;
+namespace PuzzleBox.Nonogram;
 
 /// <summary>줄마다 칠한 칸 묶음 길이 (숫자 힌트)</summary>
-public sealed class PicrossClues
+public sealed class NonogramClues
 {
     public GridSize Grid { get; }
     public int[][] RowClues { get; }
     public int[][] ColumnClues { get; }
 
-    public PicrossClues(GridSize grid, bool[] filled)
+    public NonogramClues(GridSize grid, bool[] filled)
     {
         Grid = grid;
         RowClues = Enumerable.Range(0, grid.Rows).Select(r => Runs(Enumerable.Range(0, grid.Columns).Select(c => filled[grid.IndexOf(c, r)]))).ToArray();

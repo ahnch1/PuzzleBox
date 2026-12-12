@@ -33,7 +33,7 @@ public sealed partial class PuzzleEditorForm : Form
         _modules = modules.Where(m => m.CreateOptionsEditor() != null).ToList();
         _puzzleDir = puzzleDir;
         _play = play;
-        AppBranding.Apply(this, "퍼즐 만들기");
+        AppBranding.Apply(this, "퍼즐 만들기", editor: true);
         Font = Theme.UiFont;
         Size = new Size(1180, 860);
         MinimumSize = new Size(900, 640);

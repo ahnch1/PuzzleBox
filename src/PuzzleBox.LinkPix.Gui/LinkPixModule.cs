@@ -3,7 +3,7 @@ using PuzzleBox.Gui.Editor;
 
 namespace PuzzleBox.LinkPix.Gui;
 
-/// <summary>같은 값 연결을 셸에 붙이는 진입점</summary>
+/// <summary>Link-a-Pix을 셸에 붙이는 진입점</summary>
 public sealed class LinkPixModule : IPuzzleModule
 {
     public IPuzzleMode Mode { get; } = new LinkPixMode();

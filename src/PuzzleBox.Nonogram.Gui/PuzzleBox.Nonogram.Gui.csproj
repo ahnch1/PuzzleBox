@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    노노그램 화면 (Windows · WinForms, 엔진은 PuzzleBox.Nonogram.Core)
+      NonogramModule    셸에 붙이는 진입점 (IPuzzleModule, 셸이 자동 검색)
+      NonogramPage      플레이 화면 (IPuzzlePage)
+  -->
+  <PropertyGroup>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <UseWindowsForms>true</UseWindowsForms>
+    <RootNamespace>PuzzleBox.Nonogram.Gui</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Using Include="PuzzleBox.Gui" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\PuzzleBox.Nonogram.Core\PuzzleBox.Nonogram.Core.csproj" />
+    <ProjectReference Include="..\PuzzleBox.Gui\PuzzleBox.Gui.csproj" />
+  </ItemGroup>
+</Project>

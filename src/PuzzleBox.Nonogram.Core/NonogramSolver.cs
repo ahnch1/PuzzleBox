@@ -1,19 +1,19 @@
 using PuzzleBox.Core.Grid;
 
-namespace PuzzleBox.Picross;
+namespace PuzzleBox.Nonogram;
 
 /// <summary>
 /// 줄 단위 논리 풀이 (기획서 3.4: 해가 하나뿐인지 자동 검사). 각 줄에서 가능한 모든 배치를 따져
 /// 반드시 칠해지는 / 반드시 비는 칸을 확정하고, 더 바뀌지 않을 때까지 반복.
 /// 모두 확정되면 해가 하나 (추측 없이 풀림), 남은 칸이 있으면 그 칸을 수정 후보로 돌려줌
 /// </summary>
-public static class PicrossSolver
+public static class NonogramSolver
 {
     public const sbyte Unknown = 0, Filled = 1, Empty = -1;
 
     public sealed record Result(bool Unique, sbyte[] Cells, int[] Undetermined);
 
-    public static Result Solve(PicrossClues clues)
+    public static Result Solve(NonogramClues clues)
     {
         var grid = clues.Grid;
         var cells = new sbyte[grid.Count];

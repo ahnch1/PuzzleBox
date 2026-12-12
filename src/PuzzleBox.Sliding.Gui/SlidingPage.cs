@@ -16,11 +16,13 @@ public sealed class SlidingPage : BoardPageBase
     SlidingBoard? _b;
     readonly PlaySettingsBar _bar = new();
     readonly ComboBox _size;
+    readonly ImageStyleControls _style;
 
     public SlidingPage() : base("슬라이딩 퍼즐\n탭: 빈칸 쪽으로 밀기 · 방향키")
     {
         Text = "슬라이딩 퍼즐";
         _size = _bar.AddChoice("크기", SlidingOptions.MinSize, SlidingOptions.MaxSize, 4, n => $"{n}×{n}");
+        _style = new ImageStyleControls(_bar.Controls);
         _bar.AddButton("새 퍼즐 (섞기)", NewShuffle);
         Controls.Add(_bar);
         Board.AllowDrag = false;
@@ -32,9 +34,21 @@ public sealed class SlidingPage : BoardPageBase
 
     SlidingOptions Opts => SlidingOptions.FromJson(Settings);
 
-    protected override JsonObject NormalizeSettings(JsonObject raw) => new SlidingOptions(SlidingOptions.FromJson(raw).Grid.Columns).ToJson();
-    protected override void ShowSettings(JsonObject settings) => PlaySettingsBar.Select(_size, SlidingOptions.FromJson(settings).Grid.Columns);
-    protected override JsonObject? ReadSettings(JsonObject current) => new SlidingOptions(PlaySettingsBar.Value(_size)).ToJson();
+    protected override JsonObject NormalizeSettings(JsonObject raw)
+    {
+        var o = SlidingOptions.FromJson(raw);
+        return (o with { Size = o.Grid.Columns }).ToJson();
+    }
+
+    protected override void ShowSettings(JsonObject settings)
+    {
+        var o = SlidingOptions.FromJson(settings);
+        PlaySettingsBar.Select(_size, o.Grid.Columns);
+        _style.Show(o.Style, o.QuantSize, o.QuantColors);
+    }
+
+    protected override JsonObject? ReadSettings(JsonObject current) =>
+        new SlidingOptions(PlaySettingsBar.Value(_size), _style.Style, _style.Size, _style.Colors).ToJson();
 
     protected override void StartNew(PuzzleDocument puzzle, ulong seed) => Bind(SlidingBoard.Shuffled(Opts.Grid, seed));
 
@@ -46,7 +60,13 @@ public sealed class SlidingPage : BoardPageBase
         return true;
     }
 
-    void Bind(SlidingBoard b) { _b = b; Board.Grid = b.Grid; }
+    void Bind(SlidingBoard b)
+    {
+        _b = b;
+        var o = Opts;
+        UseBoardImage(o.Style, o.QuantSize, o.QuantColors);   // 원본 또는 양자화 그림
+        Board.Grid = b.Grid;
+    }
 
     /// <summary>방향키: 누른 방향으로 타일이 움직임 (← 는 빈칸 오른쪽 타일이 왼쪽으로)</summary>
     protected override bool ProcessCmdKey(ref Message msg, Keys keyData)
