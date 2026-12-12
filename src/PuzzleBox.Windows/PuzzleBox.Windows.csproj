@@ -12,10 +12,16 @@
     <RootNamespace>PuzzleBox.Windows</RootNamespace>
     <PlatformTarget>x64</PlatformTarget>
     <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
+    <!-- 프로그램 아이콘: exe 파일 아이콘 + 창 아이콘(리소스로 넣어 AppBranding.Icon) -->
+    <ApplicationIcon>app.ico</ApplicationIcon>
   </PropertyGroup>
 
   <ItemGroup>
     <Using Include="PuzzleBox.Gui" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Include="app.ico" LogicalName="PuzzleBox.Windows.app.ico" />
   </ItemGroup>
 
   <ItemGroup>

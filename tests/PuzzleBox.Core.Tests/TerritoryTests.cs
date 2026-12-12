@@ -8,7 +8,7 @@ public class TerritoryTests
     static readonly GridSize G = new(10, 10);
 
     static TerritoryGame Game(params TerritoryEnemy[] enemies) =>
-        new(G, new TerritoryOptions(10, 10, 0.8f, 5, Enemies: enemies.ToList()), 1);
+        new(G, new TerritoryOptions(10, 0.8f, 5), 1, enemies);
 
     // 시작 (5,9) 아래 테두리. U/D/L/R 한 칸씩
     static void Run(TerritoryGame g, string moves)
@@ -66,23 +66,95 @@ public class TerritoryTests
     [Fact]
     public void LinesLimit_Loses_AndStateRestores()
     {
-        var o = new TerritoryOptions(10, 10, 0.95f, 1, Enemies: [new TerritoryEnemy(8, 2, EnemyKind.PatrolV, 1, 1)]);
-        var g = new TerritoryGame(G, o, 3);
+        var o = new TerritoryOptions(10, 0.95f, 1);
+        var g = new TerritoryGame(G, o, 3, [new TerritoryEnemy(8, 2, EnemyKind.PatrolV, 1, 1)]);
         Run(g, "UUUUULLLLL");
         Assert.True(g.IsLost);
         Assert.Equal(StepResult.Blocked, g.Step(0, -1));
         var back = TerritoryGame.FromJson(g.ToJson(), G, o, 3)!;
         Assert.Equal(g.ClaimedArea, back.ClaimedArea);
         Assert.True(back.IsLost);
+        Assert.Null(TerritoryGame.FromJson(g.ToJson(), new GridSize(10, 11), o, 3));   // 판 크기가 다르면 거부
     }
 
     [Fact]
     public void RandomEnemies_AreDeterministic()
     {
-        var o = new TerritoryOptions(30, 20, BounceCount: 3, PatrolCount: 2);
+        var o = new TerritoryOptions(30, BounceCount: 3, PatrolCount: 2);
         var a = new TerritoryGame(new GridSize(30, 20), o, 42);
         var b = new TerritoryGame(new GridSize(30, 20), o, 42);
         Assert.Equal(5, a.Enemies.Count);
         Assert.Equal(a.Enemies, b.Enemies);
+    }
+
+    [Fact]
+    public void Obstacles_FromSeed_Deterministic_AndSafe()
+    {
+        var grid = new GridSize(30, 20);
+        var o = new TerritoryOptions(30, BounceCount: 3, PatrolCount: 2, ObstacleCount: 10);
+        for (ulong seed = 1; seed <= 30; seed++)
+        {
+            var a = new TerritoryGame(grid, o, seed);
+            var b = new TerritoryGame(grid, o, seed);
+            Assert.Equal(a.Enemies, b.Enemies);
+            var walls = Enumerable.Range(0, grid.Count).Where(i => a[i] == TerritoryGame.Wall).ToList();
+            Assert.Equal(walls, Enumerable.Range(0, grid.Count).Where(i => b[i] == TerritoryGame.Wall));
+            Assert.NotEmpty(walls);
+            foreach (int w in walls)
+            {
+                var (c, r) = grid.CellOf(w);
+                Assert.InRange(c, 2, grid.Columns - 3);           // 테두리와 바로 안쪽 줄은 비움
+                Assert.InRange(r, 2, grid.Rows - 3);
+            }
+            Assert.All(a.Enemies, e => Assert.Equal(TerritoryGame.Free, a[grid.IndexOf(e.X, e.Y)]));
+            Assert.Equal(5, a.Enemies.Count);
+            Assert.Equal(FreeCount(a, grid), Reachable(a, grid));   // 빈 땅이 갈라지지 않음
+        }
+        Assert.DoesNotContain(Enumerable.Range(0, grid.Count), i => new TerritoryGame(grid, o with { ObstacleCount = 0 }, 7)[i] == TerritoryGame.Wall);
+    }
+
+    [Fact]
+    public void Obstacles_SmallGrid_SkipsWhatDoesNotFit()
+    {
+        var tiny = new GridSize(5, 5);   // 안쪽 칸 (2,2) 하나뿐
+        var g = new TerritoryGame(tiny, new TerritoryOptions(30, ObstacleCount: 10, BounceCount: 0, PatrolCount: 0), 9);
+        Assert.True(Enumerable.Range(0, tiny.Count).Count(i => g[i] == TerritoryGame.Wall) <= 1);
+    }
+
+    [Fact]
+    public void Options_IgnoreOldFields_AndNormalize()
+    {
+        var old = new System.Text.Json.Nodes.JsonObject
+        {
+            ["columns"] = 44, ["rows"] = 33, ["targetArea"] = 0.999f, ["maxLines"] = 500, ["obstacleCount"] = 50,
+            ["enemies"] = new System.Text.Json.Nodes.JsonArray(new System.Text.Json.Nodes.JsonObject { ["x"] = 3, ["y"] = 3, ["kind"] = "bounce" }),
+            ["obstacles"] = "AAAA",
+        };
+        var o = TerritoryOptions.FromJson(old);
+        Assert.Equal((40, 0.98f, 99, 10), (o.Columns, o.TargetArea, o.MaxLines, o.ObstacleCount));
+        var json = o.ToJson();
+        Assert.False(json.ContainsKey("enemies") || json.ContainsKey("obstacles") || json.ContainsKey("rows"));
+        Assert.True(System.Text.Json.Nodes.JsonNode.DeepEquals(json, TerritoryOptions.FromJson(json).ToJson()));
+        Assert.Equal(new GridSize(40, 23), o.Grid(2520, 1440));   // 세로는 그림 비율
+    }
+
+    static int FreeCount(TerritoryGame g, GridSize grid) => Enumerable.Range(0, grid.Count).Count(i => g[i] == TerritoryGame.Free);
+
+    static int Reachable(TerritoryGame g, GridSize grid)
+    {
+        int start = Enumerable.Range(0, grid.Count).First(i => g[i] == TerritoryGame.Free);
+        var seen = new HashSet<int> { start };
+        var q = new Queue<int>([start]);
+        while (q.Count > 0)
+        {
+            var (c, r) = grid.CellOf(q.Dequeue());
+            foreach (var (nc, nr) in new[] { (c - 1, r), (c + 1, r), (c, r - 1), (c, r + 1) })
+            {
+                if (nc < 0 || nr < 0 || nc >= grid.Columns || nr >= grid.Rows) continue;
+                int n = grid.IndexOf(nc, nr);
+                if (g[n] == TerritoryGame.Free && seen.Add(n)) q.Enqueue(n);
+            }
+        }
+        return seen.Count;
     }
 }

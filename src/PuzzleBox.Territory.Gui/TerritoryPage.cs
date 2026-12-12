@@ -9,7 +9,9 @@ namespace PuzzleBox.Territory.Gui;
 /// <summary>
 /// 땅따먹기 화면 (기획서 3.9): 방향키 또는 끌기로 한 칸씩 움직여 선을 긋고, 차지한 땅에 닿으면 닫힘.
 /// 턴제는 한 칸마다 적도 한 칸(Space: 기다리기, 실행 취소 가능), 실시간은 적이 계속 움직임.
-/// 차지한 땅에는 답안이 드러나고, 목표 면적을 넘기면 전체 공개
+/// 차지한 땅에는 답안이 드러나고, 목표 면적을 넘기면 전체 공개.
+/// 맨 위 설정 줄: 크기 · 목표 % · 선 횟수 · 실시간 · 적 수 · 장애물 수 → '새 퍼즐'로 반영.
+/// 세로 칸 수는 그림 비율, 적 · 장애물 배치는 판 시드로 만든다
 /// </summary>
 public sealed class TerritoryPage : PlayPageBase
 {
@@ -17,10 +19,14 @@ public sealed class TerritoryPage : PlayPageBase
     readonly TerritoryView _view;
     readonly System.Windows.Forms.Timer _anim = new() { Interval = 30 };
     readonly System.Windows.Forms.Timer _realTime = new() { Interval = 160 };
-    TerritoryOptions _options = new();
+    readonly ComboBox _size, _bounce, _patrol, _obstacles;
+    readonly NumericUpDown _target, _lines;
+    readonly CheckBox _realTimeCheck;
+    TerritoryOptions _options = new();   // 지금 판의 설정 (StartNew · Restore에서 Settings로 정함)
     GridSize _grid;
     TerritoryGame? _game;
     Bitmap? _cover;
+    Size _imageSize = new(1, 1);
 
     public TerritoryPage() : this(new TerritoryView { Dock = DockStyle.Fill }) { }
 
@@ -28,21 +34,49 @@ public sealed class TerritoryPage : PlayPageBase
     {
         Text = "땅따먹기";
         _view = view;
+        var bar = new PlaySettingsBar();
+        _size = bar.AddChoice("크기", 0, TerritoryOptions.Sizes.Length - 1, 1, i => TerritoryOptions.Sizes[i].ToString());
+        _target = bar.AddNumber("목표 %", TerritoryOptions.MinTarget, TerritoryOptions.MaxTarget, 80);
+        _lines = bar.AddNumber("선 횟수", 1, TerritoryOptions.MaxLinesLimit, 20);
+        _realTimeCheck = bar.AddCheck("실시간", false);
+        _bounce = bar.AddChoice("튕기는 적", 0, TerritoryOptions.MaxEnemies, 2);
+        _patrol = bar.AddChoice("왕복 적", 0, TerritoryOptions.MaxEnemies, 1);
+        _obstacles = bar.AddChoice("장애물", 0, TerritoryOptions.MaxObstacles, 0);
+        foreach (var c in new[] { _bounce, _patrol, _obstacles }) c.Width = 48;
+        bar.AddButton("새 퍼즐", NewShuffle);
+        Controls.Add(bar);
         _view.CellPressed += MoveToward;
         _view.CellDragged += MoveToward;
         _anim.Tick += (_, _) => Animate();
         _realTime.Tick += (_, _) => RealTimeTick();
     }
 
-    protected override Bitmap CreateDisplay(PuzzleDocument puzzle, Bitmap original, Bitmap? answer)
+    /// <summary>설정 줄에 숫자 입력 칸 (PlaySettingsBar에 없는 넓은 범위)</summary>
+
+    protected override JsonObject NormalizeSettings(JsonObject raw) => TerritoryOptions.FromJson(raw).ToJson();
+
+    protected override void ShowSettings(JsonObject settings)
     {
-        _options = TerritoryOptions.FromJson(Options(puzzle));
-        _grid = _options.Grid(original.Width, original.Height);
-        return base.CreateDisplay(puzzle, original, answer);
+        var o = TerritoryOptions.FromJson(settings);
+        PlaySettingsBar.Select(_size, Array.IndexOf(TerritoryOptions.Sizes, o.Columns));
+        _target.Value = (decimal)Math.Round(o.TargetArea * 100);
+        _lines.Value = o.MaxLines;
+        _realTimeCheck.Checked = o.RealTime;
+        PlaySettingsBar.Select(_bounce, o.BounceCount);
+        PlaySettingsBar.Select(_patrol, o.PatrolCount);
+        PlaySettingsBar.Select(_obstacles, o.ObstacleCount);
     }
+
+    protected override JsonObject? ReadSettings(JsonObject current) => (TerritoryOptions.FromJson(current) with
+    {
+        Columns = TerritoryOptions.Sizes[Math.Clamp(PlaySettingsBar.Value(_size), 0, TerritoryOptions.Sizes.Length - 1)],
+        TargetArea = (float)_target.Value / 100f, MaxLines = (int)_lines.Value, RealTime = _realTimeCheck.Checked,
+        BounceCount = PlaySettingsBar.Value(_bounce), PatrolCount = PlaySettingsBar.Value(_patrol), ObstacleCount = PlaySettingsBar.Value(_obstacles),
+    }).ToJson();
 
     protected override void OnImagesReady(Bitmap display, Bitmap? answer)
     {
+        _imageSize = display.Size;
         _cover?.Dispose();
         _cover = answer != null ? new Bitmap(display) : Darken(display);   // 답안이 없으면 원본을 어둡게 가림
         _view.SetImages(answer ?? display, _cover);
@@ -61,19 +95,28 @@ public sealed class TerritoryPage : PlayPageBase
         return b;
     }
 
-    protected override void StartNew(PuzzleDocument puzzle, ulong seed) => Use(new TerritoryGame(_grid, _options, seed));
+    protected override void StartNew(PuzzleDocument puzzle, ulong seed)
+    {
+        var o = TerritoryOptions.FromJson(Settings);
+        Use(new TerritoryGame(o.Grid(_imageSize.Width, _imageSize.Height), o, seed));
+    }
 
     protected override bool Restore(PuzzleDocument puzzle, JsonObject state)
     {
-        var g = TerritoryGame.FromJson(state, _grid, _options, puzzle.Seed);
+        var o = TerritoryOptions.FromJson(Settings);
+        var g = TerritoryGame.FromJson(state, o.Grid(_imageSize.Width, _imageSize.Height), o, Seed);
         if (g == null) return false;
         Use(g);
         return true;
     }
 
+    /// <summary>판 쓰기: 설정 · 크기는 판에서 (실시간 타이머도 판 설정대로 켜고 끔)</summary>
     void Use(TerritoryGame game)
     {
         _game = game;
+        _options = game.Options;
+        _grid = game.Grid;
+        _anim.Stop();
         _view.Done = 0; _view.ClaimFlash = 0; _view.HitFlash = 0;
         _view.SetGame(game);
         UpdateBanner();

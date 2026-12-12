@@ -33,6 +33,21 @@ public sealed partial class MainForm
         }
     }
 
+    /// <summary>플레이 화면에서 바꾼 설정을 퍼즐 파일에 저장 (연 파일에 덮어씀. 저장한 적 없는 퍼즐이면 안내)</summary>
+    void SavePuzzleSettings(Core.Model.PuzzleDocument doc)
+    {
+        if (!_paths.TryGetValue(doc.Id, out var path))
+        {
+            MessageBox.Show(this, "아직 파일로 저장하지 않은 퍼즐입니다. 에디터에서 저장하세요 (Ctrl+E).", AppInfo.Title, MessageBoxButtons.OK, MessageBoxIcon.Information);
+            return;
+        }
+        try { PuzzleFile.SaveFile(path, doc); }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or PuzzleFileException)
+        {
+            MessageBox.Show(this, e.Message, "퍼즐 저장", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+        }
+    }
+
     /// <summary>에디터 (doc이 있으면 그 퍼즐 수정). 창을 닫지 않고 시험 플레이할 수 있게 모달 아님</summary>
     void OpenEditor(Core.Model.PuzzleDocument? doc, string? modeId = null)
     {

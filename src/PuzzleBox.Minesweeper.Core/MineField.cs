@@ -38,11 +38,12 @@ public sealed class MineField
             }
     }
 
-    public static MineField Generate(MinesweeperOptions o, ulong seed, int firstCell)
+    /// <param name="shape">그림 모양 칸 마스크 (모양 안 · 밖 배치일 때, 없으면 전체 칸)</param>
+    public static MineField Generate(MinesweeperOptions o, ulong seed, int firstCell, bool[]? shape = null)
     {
         var grid = o.Grid;
         var safe = new HashSet<int>(Neighbors(grid, firstCell)) { firstCell };
-        var allowed = o.AllowedCells();
+        var allowed = o.AllowedCells(shape);
         var candidates = Enumerable.Range(0, grid.Count).Where(i => !safe.Contains(i) && (allowed == null || allowed[i])).ToList();
         if (candidates.Count < o.Mines)   // 모양 칸이 모자라면 나머지 칸도 씀
             candidates.AddRange(Enumerable.Range(0, grid.Count).Where(i => !safe.Contains(i) && !candidates.Contains(i)));

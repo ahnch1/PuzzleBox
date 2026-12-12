@@ -6,9 +6,9 @@
 
 - PuzzleBox.Core (net8.0): 공용 엔진, UI 무관. IPuzzleMode, 퍼즐/진행 모델, 격자, SeededRandom, 암호화 저장(.pzbx), 진행 파일(.pzsave)
 - PuzzleBox.Gui (net8.0-windows, WinForms): 공용 화면 계약(IPuzzleModule, IPuzzlePage), 테마, 공용 부품
-  - Play/: PlayPageBase(공용 플레이 화면), ZoomPanView(확대·이동)
+  - Play/: PlayPageBase(공용 플레이 화면), ZoomPanView(확대·이동), PlaySettingsBar(화면 맨 위 판 설정 줄 + 새 퍼즐 버튼)
   - Board/: TileBoardView(격자 타일 판), BoardPageBase(격자 퍼즐 화면, PlayPageBase 상속)
-  - Editor/: PuzzleEditorForm(기본 에디터), ModeOptionsEditor(종류별 설정 화면), GridOptionsEditor
+  - Editor/: PuzzleEditorForm(기본 에디터), ModeOptionsEditor(종류별 설정 화면. 설정이 없는 종류는 CreateOptionsEditor가 null)
   - Imaging/: ImageTools(자르기·고정 크기·썸네일, 맞춤 방식 ImageFit: 채우기·전체 보이기·늘이기), TileSimilarity(똑같아 보이는 타일)
 - PuzzleBox.Windows (WinExe, puzzlebox.exe): 셸. 실행 폴더의 PuzzleBox.*.Gui.dll 에서 IPuzzleModule 자동 검색
   - exe 옆 puzzles\ (만든 퍼즐 .pzbx), saves\ (진행 .pzsave, 30초·비활성화·종료 때 자동 저장)
@@ -25,6 +25,9 @@
 - 모드 Id(IPuzzleMode.Id)는 파일에 저장되므로 바꾸지 않음. 파일 구조가 바뀌면 Format 버전을 올리고 변환
 - 퍼즐 파일은 종류에 묶이지 않음: 이미지(원본·답안)가 기본, 종류별 설정은 PuzzleDocument.Modes[모드 Id] (형식 2. 형식 1의 ModeData는 불러올 때 변환)
   - 화면은 Options(puzzle)로 자기 설정만 읽고, 없으면 기본값으로 플레이 (필요한 데이터는 플레이할 때 생성). 정말 못 하면 Unplayable에서 이유를 돌려줌
+  - 퍼즐 파일에는 이미지와 설정값만: 이미지·설정·시드로 만들 수 있는 데이터(픽셀 칸, 경로, 모양 마스크, 다른 곳 영역, 적·장애물 배치 …)는 저장하지 않고 플레이할 때 StartNew/Restore에서 Settings · Seed로 생성 (숨은그림 아이템 이미지·배치는 예외: 직접 만든 내용)
+  - 설정은 에디터(ModeOptionsEditor)와 플레이 화면 맨 위 설정 줄(PlaySettingsBar) 둘 다에서 바꿈. 화면 훅: NormalizeSettings · ShowSettings · ReadSettings. '새 퍼즐'(새로 섞기)에서 파일 설정과 다르면 파일에도 저장할지 물음 → 셸이 연 파일에 저장 (IPuzzlePage.SaveRequested)
+  - 진행 파일에 그 판의 Settings · Seed도 저장 (이어 하기 때 같은 판을 다시 생성)
   - 진행 파일은 퍼즐 Id + 모드 Id마다 하나 (saves\{퍼즐 Id}.{모드 Id}.pzsave)
   - 종류별 자산 이름은 "모드Id/…" (에디터가 종류별로 모아 저장)
 - 시드 기반 생성은 SeededRandom 사용 (System.Random 금지: 플랫폼 간 결과가 같아야 함)

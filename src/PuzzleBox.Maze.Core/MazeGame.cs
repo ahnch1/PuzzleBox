@@ -22,10 +22,11 @@ public sealed class MazeGame
     public bool IsSolved => End == Grid.Goal;
     public bool CanUndo => _undo.Count > 0;
 
-    public MazeGame(MazeOptions options, ulong seed)
+    /// <param name="shape">그림 모양 칸 마스크 (실루엣 모양 안에만일 때, 플레이할 때 그림에서 만듦). null이면 전체</param>
+    public MazeGame(MazeOptions options, ulong seed, bool[]? shape = null)
     {
         Seed = seed;
-        Grid = MazeGrid.Generate(options.Columns, options.Rows, options.ActiveCells(), seed);
+        Grid = MazeGrid.Generate(options.Columns, options.Rows, options.ActiveCells(shape), seed);
         _path = [Grid.Start];
     }
 
@@ -86,12 +87,13 @@ public sealed class MazeGame
 
     public JsonObject ToJson() => ModeData.Write(new State(Seed, _path.ToList(), Moves));
 
-    /// <summary>복원. 경로가 이어지지 않으면 null (퍼즐이 바뀐 경우)</summary>
-    public static MazeGame? FromJson(JsonObject? data, MazeOptions options)
+    /// <summary>복원. 시드가 다르거나 경로가 이어지지 않으면 null (설정 · 그림이 바뀐 경우)</summary>
+    public static MazeGame? FromJson(JsonObject? data, MazeOptions options, ulong seed, bool[]? shape = null)
     {
         var s = ModeData.Read<State?>(data, () => null);
-        if (s == null || s.Path.Count == 0) return null;
-        var g = new MazeGame(options, s.Seed);
+        if (s == null || s.Path == null || s.Path.Count == 0 || s.Seed != seed) return null;
+        var g = new MazeGame(options, seed, shape);
+        if (s.Path.Any(c => !g.Grid.IsActive(c))) return null;
         if (s.Path[0] != g.Grid.Start) return null;
         for (int i = 1; i < s.Path.Count; i++) if (!g.Grid.Connected(s.Path[i - 1], s.Path[i])) return null;
         g._path.Clear(); g._path.AddRange(s.Path);

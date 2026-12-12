@@ -41,16 +41,20 @@ public sealed partial class TerritoryGame
     public bool IsOver => IsWon || IsLost;
     public bool CanUndo => !Options.RealTime && _undo.Count > 0;
 
-    public TerritoryGame(GridSize grid, TerritoryOptions options, ulong seed)
+    /// <summary>새 판: 장애물 · 적 배치는 seed로 (같은 설정 · 시드면 늘 같은 판)</summary>
+    public TerritoryGame(GridSize grid, TerritoryOptions options, ulong seed) : this(grid, options, seed, null) { }
+
+    /// <summary>적을 정해 둔 판 (시험용). enemies가 null이면 seed로 무작위 배치</summary>
+    internal TerritoryGame(GridSize grid, TerritoryOptions options, ulong seed, IEnumerable<TerritoryEnemy>? enemies)
     {
         Grid = grid; Options = options;
         _cells = new byte[grid.Count];
-        var walls = options.ObstacleCells(grid);
+        var walls = TerritoryObstacles.Place(grid, options.ObstacleCount, seed);
         for (int i = 0; i < grid.Count; i++)
             _cells[i] = IsBorder(grid, i) ? Claimed : walls[i] ? Wall : Free;
         _playable = _cells.Count(c => c == Free);
         Player = grid.IndexOf(grid.Columns / 2, grid.Rows - 1);
-        Enemies = PlaceEnemies(seed);
+        Enemies = enemies?.Where(e => Open(e.X, e.Y)).ToList() ?? PlaceEnemies(seed);
     }
 
     public static bool IsBorder(GridSize g, int i)
@@ -59,10 +63,9 @@ public sealed partial class TerritoryGame
         return c == 0 || r == 0 || c == g.Columns - 1 || r == g.Rows - 1;
     }
 
+    /// <summary>적을 빈 칸 중 플레이어 시작점에서 먼 곳에 무작위로 (장애물 위에는 놓지 않음)</summary>
     List<TerritoryEnemy> PlaceEnemies(ulong seed)
     {
-        var given = Options.Enemies?.Where(e => InGrid(e.X, e.Y) && _cells[Grid.IndexOf(e.X, e.Y)] == Free).ToList();
-        if (given is { Count: > 0 }) return given;
         var rng = new SeededRandom(seed);
         var (pc, pr) = Grid.CellOf(Player);
         var spots = Enumerable.Range(0, Grid.Count).Where(i =>

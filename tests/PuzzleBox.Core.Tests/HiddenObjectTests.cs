@@ -58,4 +58,17 @@ public class HiddenObjectTests
         g.Tap(450, 500); g.Tap(1450, 500);
         Assert.True(g.IsSolved);
     }
+
+    [Fact]
+    public void Options_NormalizedClampsAndKeepsItems()
+    {
+        var o = new HiddenObjectOptions([Cup()], HitPadding: 0.1549, MinHitRadius: 999, WrongPenaltySeconds: -3, HintPenaltySeconds: 1000).Normalized();
+        Assert.Equal(0.15, o.HitPadding);
+        Assert.Equal(HiddenObjectOptions.MaxMinHitRadius, o.MinHitRadius);
+        Assert.Equal(0, o.WrongPenaltySeconds);
+        Assert.Equal(HiddenObjectOptions.MaxHintPenalty, o.HintPenaltySeconds);
+        var back = HiddenObjectOptions.FromJson(o.ToJson());
+        Assert.Equal("cup", Assert.Single(back.ItemList).Id);
+        Assert.True(System.Text.Json.Nodes.JsonNode.DeepEquals(o.ToJson(), back.Normalized().ToJson()));
+    }
 }

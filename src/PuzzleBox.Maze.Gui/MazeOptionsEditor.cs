@@ -8,7 +8,7 @@ namespace PuzzleBox.Maze.Gui;
 
 /// <summary>
 /// 에디터 안의 미로 설정: 칸 수(20~60, 정사각 칸이면 세로는 그림 비율로), 실루엣 모양 안에만,
-/// 지나간 길 주변 답안 공개(반경). 모양 마스크는 저장할 때 지금 그림(답안, 없으면 원본)에서 만듦
+/// 지나간 길 주변 답안 공개(반경). 설정 값만 저장: 미로는 시드로, 모양 마스크는 플레이할 때 그림(답안, 없으면 원본)에서 만듦
 /// </summary>
 public sealed class MazeOptionsEditor : ModeOptionsEditor
 {
@@ -61,7 +61,7 @@ public sealed class MazeOptionsEditor : ModeOptionsEditor
 
     public override void SetImageSize(ImagePreset preset) { _preset = preset; if (_square.Checked) FitRows(); }
 
-    void UpdateInfo() => _info.Text = $"{_cols.Value}×{_rows.Value} 칸, 시드로 매번 같은 미로 (게임 › 새로 섞기: 다른 미로)"
+    void UpdateInfo() => _info.Text = $"{_cols.Value}×{_rows.Value} 칸, 시드로 매번 같은 미로 (플레이 화면 '새 퍼즐': 다른 미로)"
         + (_shape.Checked ? "\n모양은 답안 그림(없으면 원본)의 배경과 다른 부분" : "");
 
     bool[]? BuildMask()
@@ -75,7 +75,7 @@ public sealed class MazeOptionsEditor : ModeOptionsEditor
         var mask = BuildMask();
         if (mask == null) { MessageBox.Show(this, "이미지를 먼저 불러오세요.", "미로"); return; }
         int n = mask.Count(c => c);
-        MessageBox.Show(this, n < 16 ? "그림 모양을 찾지 못했습니다. 배경이 단색이거나 투명한 그림을 쓰세요. (전체 사각형 미로로 만듭니다)"
+        MessageBox.Show(this, n < MazeOptions.MinShapeCells ? "그림 모양을 찾지 못했습니다. 배경이 단색이거나 투명한 그림을 쓰세요. (전체 사각형 미로로 만듭니다)"
             : $"미로 칸 {n} / {mask.Length} ({n * 100 / mask.Length}%)", "미로 모양");
     }
 
@@ -96,12 +96,8 @@ public sealed class MazeOptionsEditor : ModeOptionsEditor
         UpdateInfo();
     }
 
-    public override JsonObject SaveOptions()
-    {
-        string? mask = null;
-        if (_shape.Checked && BuildMask() is { } cells) mask = CellMask.Encode(cells);
-        return new MazeOptions((int)_cols.Value, (int)_rows.Value, _shape.Checked, mask, _trail.Checked, (int)_radius.Value).ToJson();
-    }
+    public override JsonObject SaveOptions() =>
+        new MazeOptions((int)_cols.Value, (int)_rows.Value, _shape.Checked, _trail.Checked, (int)_radius.Value).ToJson();
 
     public override GridSize? PreviewGrid => new((int)_cols.Value, (int)_rows.Value);
 }

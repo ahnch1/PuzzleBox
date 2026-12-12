@@ -11,7 +11,7 @@ namespace PuzzleBox.Gui.Play;
 /// 퍼즐 파일은 모든 종류에서 열림: 종류별 설정은 Options(puzzle)로 읽고, 없으면 그 종류의 기본값.
 /// 격자 타일 퍼즐은 Board.BoardPageBase를 쓴다.
 /// </summary>
-public abstract class PlayPageBase : UserControl, IPuzzlePage
+public abstract partial class PlayPageBase : UserControl, IPuzzlePage
 {
     readonly Label _status = new() { Dock = DockStyle.Bottom, Height = 30, TextAlign = ContentAlignment.MiddleLeft, Padding = new Padding(12, 0, 0, 0), Font = Theme.UiBold, BackColor = Color.White };
     readonly Label _empty = new() { Dock = DockStyle.Fill, TextAlign = ContentAlignment.MiddleCenter, Font = Theme.TitleFont, ForeColor = Theme.Muted };
@@ -19,15 +19,21 @@ public abstract class PlayPageBase : UserControl, IPuzzlePage
     readonly ToolStripMenuItem _miUndo;
     readonly Control _view;
     ToolStripItem[]? _menus;
-    Bitmap? _display, _answer;
+    Bitmap? _display, _answer, _original;
     TimeSpan _elapsed;
     bool _completed;
     string? _unplayable;   // 이 종류로 플레이할 수 없는 이유 (예: 숨은그림 아이템 없음)
     readonly string _emptyText;
+    JsonObject _settings = new();
+    ulong _seed;
 
     protected PuzzleDocument? Puzzle { get; private set; }
     /// <summary>플레이어가 보는 그림 (답안이 있으면 실루엣, 없으면 원본)</summary>
     protected Bitmap? DisplayImage => _display;
+    /// <summary>퍼즐 원본 이미지 (고정 크기). 설정에 따라 데이터를 만들 때 (픽셀화, 모양 마스크 …)</summary>
+    protected Bitmap? OriginalImage => _original;
+    /// <summary>답안 이미지 (없으면 null)</summary>
+    protected Bitmap? AnswerImage => _answer;
     public bool IsCompleted => _completed;
 
     protected PlayPageBase(string emptyText, Control playView)
@@ -81,6 +87,7 @@ public abstract class PlayPageBase : UserControl, IPuzzlePage
     protected virtual string? Unplayable(PuzzleDocument puzzle) => null;
     /// <summary>시드로 새 판</summary>
     protected abstract void StartNew(PuzzleDocument puzzle, ulong seed);
+
     /// <summary>저장된 상태로 판 복원. 맞지 않으면 false (새 판으로 시작)</summary>
     protected abstract bool Restore(PuzzleDocument puzzle, JsonObject state);
     protected abstract JsonObject SaveState();
@@ -120,8 +127,8 @@ public abstract class PlayPageBase : UserControl, IPuzzlePage
             return;
         }
         _clock.Stop();
-        _display?.Dispose(); _answer?.Dispose();
-        _display = _answer = null;
+        _display?.Dispose(); _answer?.Dispose(); _original?.Dispose();
+        _display = _answer = _original = null;
         _unplayable = Unplayable(puzzle);
         if (_unplayable != null)
         {   // 퍼즐은 열어 두되 (에디터에서 고칠 수 있게) 판은 보이지 않음
@@ -130,6 +137,7 @@ public abstract class PlayPageBase : UserControl, IPuzzlePage
             _view.Visible = false;
             _empty.Text = $"{puzzle.Title}\n\n{_unplayable}";
             _empty.Visible = true;
+            ShowSettings(NormalizeSettings(Options(puzzle)));   // 설정 줄은 파일 값으로
             UpdateStatus();
             return;
         }
@@ -137,16 +145,29 @@ public abstract class PlayPageBase : UserControl, IPuzzlePage
         Cursor = Cursors.WaitCursor;
         try
         {
-            using var original = ImageTools.Load(png);
+            _original = ImageTools.Load(png);
             if (puzzle.Assets.TryGetValue(AssetNames.Answer, out var ans)) _answer = ImageTools.Load(ans);
-            _display = CreateDisplay(puzzle, original, _answer);
+            _display = CreateDisplay(puzzle, _original, _answer);
         }
         finally { Cursor = Cursors.Default; }
         Puzzle = puzzle;
         OnImagesReady(_display, _answer);
 
-        bool resumed = progress is { Completed: false } && progress.PuzzleId == puzzle.Id && progress.ModeId == ModeId && Restore(puzzle, progress.State);
-        if (!resumed) StartNew(puzzle, puzzle.Seed);
+        var fileSettings = NormalizeSettings(Options(puzzle));
+        bool resumed = false;
+        if (progress is { Completed: false } && progress.PuzzleId == puzzle.Id && progress.ModeId == ModeId)
+        {
+            _settings = progress.Settings != null ? NormalizeSettings(progress.Settings) : fileSettings;
+            _seed = progress.Seed ?? puzzle.Seed;
+            resumed = Restore(puzzle, progress.State);
+        }
+        if (!resumed)
+        {
+            _settings = fileSettings;
+            _seed = puzzle.Seed;
+            StartNew(puzzle, _seed);
+        }
+        ShowSettings(_settings);
         _elapsed = resumed ? progress!.Elapsed : TimeSpan.Zero;
         _completed = false;
         _empty.Visible = false;
@@ -159,7 +180,13 @@ public abstract class PlayPageBase : UserControl, IPuzzlePage
     void Restart(bool newShuffle)
     {
         if (!Playing) return;
-        StartNew(Puzzle!, newShuffle ? SeededRandom.NewSeed() : Puzzle!.Seed);
+        if (newShuffle)
+        {
+            if (!TakeSettings()) return;
+            _seed = SeededRandom.NewSeed();
+        }
+        StartNew(Puzzle!, _seed);   // 처음부터: 지금 판의 설정 · 시드 그대로
+        ShowSettings(_settings);
         _elapsed = TimeSpan.Zero;
         _completed = false;
         OnCompletedChanged(false);
@@ -219,6 +246,8 @@ public abstract class PlayPageBase : UserControl, IPuzzlePage
         Moves = Moves,
         Elapsed = _elapsed,
         Completed = _completed,
+        Settings = _settings.DeepClone().AsObject(),
+        Seed = _seed,
         State = SaveState(),
     };
 
@@ -227,7 +256,7 @@ public abstract class PlayPageBase : UserControl, IPuzzlePage
 
     protected override void Dispose(bool disposing)
     {
-        if (disposing) { _clock.Dispose(); _display?.Dispose(); _answer?.Dispose(); }
+        if (disposing) { _clock.Dispose(); _display?.Dispose(); _answer?.Dispose(); _original?.Dispose(); }
         base.Dispose(disposing);
     }
 }

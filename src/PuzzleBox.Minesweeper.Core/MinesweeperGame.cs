@@ -13,6 +13,7 @@ public enum CellState : byte { Hidden, Open, Flag, Exploded }
 public sealed class MinesweeperGame
 {
     readonly CellState[] _cells;
+    readonly bool[]? _shape;
     MineField? _field;
 
     public MinesweeperOptions Options { get; }
@@ -23,10 +24,12 @@ public sealed class MinesweeperGame
     public GridSize Grid => Options.Grid;
     public MineField? Field => _field;
 
-    public MinesweeperGame(MinesweeperOptions options, ulong seed)
+    /// <param name="shape">그림 모양 칸 마스크 (모양 안 · 밖 배치일 때. 저장하지 않고 그림에서 다시 만듦)</param>
+    public MinesweeperGame(MinesweeperOptions options, ulong seed, bool[]? shape = null)
     {
         Options = options;
         Seed = seed;
+        _shape = shape;
         LivesLeft = options.Lives;
         _cells = new CellState[options.Grid.Count];
     }
@@ -45,7 +48,7 @@ public sealed class MinesweeperGame
     public Result Open(int cell)
     {
         if (IsLost || IsSolved || cell < 0 || cell >= _cells.Length) return Result.None;
-        if (_field == null) { FirstCell = cell; _field = MineField.Generate(Options, Seed, cell); }
+        if (_field == null) { FirstCell = cell; _field = MineField.Generate(Options, Seed, cell, _shape); }
         Result result;
         if (_cells[cell] == CellState.Open) result = Chord(cell);
         else if (_cells[cell] != CellState.Hidden) return Result.None;
@@ -96,20 +99,21 @@ public sealed class MinesweeperGame
         return true;
     }
 
-    sealed record State(ulong Seed, int First, string Cells, int Lives, int Moves);
+    sealed record State(ulong Seed, int First, string Cells, int Lives, int Moves, int Columns = 0, int Mines = 0);
 
-    public JsonObject ToJson() => ModeData.Write(new State(Seed, FirstCell, string.Concat(_cells.Select(c => (char)('0' + (int)c))), LivesLeft, Moves));
+    public JsonObject ToJson() => ModeData.Write(new State(Seed, FirstCell, string.Concat(_cells.Select(c => (char)('0' + (int)c))), LivesLeft, Moves, Options.Columns, Options.Mines));
 
-    /// <summary>복원 (칸 수가 다르면 null)</summary>
-    public static MinesweeperGame? FromJson(JsonObject? data, MinesweeperOptions options)
+    /// <summary>복원 (가로 · 칸 수 · 지뢰 수가 설정과 다르면 null). shape: 새로 시작할 때와 같은 모양 마스크</summary>
+    public static MinesweeperGame? FromJson(JsonObject? data, MinesweeperOptions options, bool[]? shape = null)
     {
         var s = ModeData.Read<State?>(data, () => null);
-        if (s == null || s.Cells.Length != options.Grid.Count || s.Cells.Any(ch => ch < '0' || ch > '3')) return null;
-        var g = new MinesweeperGame(options, s.Seed) { LivesLeft = Math.Clamp(s.Lives, 0, options.Lives), Moves = s.Moves };
+        if (s?.Cells == null || s.Cells.Length != options.Grid.Count || s.Cells.Any(ch => ch < '0' || ch > '3')) return null;
+        if (s.Columns != 0 && (s.Columns != options.Columns || s.Mines != options.Mines)) return null;   // 예전 상태에는 없음
+        var g = new MinesweeperGame(options, s.Seed, shape) { LivesLeft = Math.Clamp(s.Lives, 0, options.Lives), Moves = s.Moves };
         if (s.First >= 0 && s.First < options.Grid.Count)
         {
             g.FirstCell = s.First;
-            g._field = MineField.Generate(options, s.Seed, s.First);
+            g._field = MineField.Generate(options, s.Seed, s.First, shape);
         }
         for (int i = 0; i < g._cells.Length; i++) g._cells[i] = (CellState)(s.Cells[i] - '0');
         return g;

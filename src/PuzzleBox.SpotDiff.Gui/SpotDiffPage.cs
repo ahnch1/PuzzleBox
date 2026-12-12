@@ -8,6 +8,8 @@ namespace PuzzleBox.SpotDiff.Gui;
 /// <summary>
 /// 틀린그림 찾기 화면 (기획서 3.7): 원본 · 답안 두 그림 (가로형은 위아래, 그 밖에는 좌우),
 /// 확대 · 이동은 두 그림이 함께, 어느 쪽을 눌러도 판정. 힌트 · 오답 감점.
+/// 다른 곳은 파일에 저장하지 않고 판을 만들 때(StartNew · Restore) 원본 · 답안 차이로 설정에 따라 추출.
+/// 맨 위 설정 줄: 차이 기준 · 최소 크기 · 감점 → '새 퍼즐'로 반영 (퍼즐 파일 설정과 다르면 저장할지 물어봄).
 /// </summary>
 public sealed class SpotDiffPage : PlayPageBase
 {
@@ -16,8 +18,9 @@ public sealed class SpotDiffPage : PlayPageBase
     readonly TableLayoutPanel _layout;
     readonly System.Windows.Forms.Timer _fx = new() { Interval = 40 };
     readonly List<(PointF At, DateTime Until)> _wrong = new();
-    SpotDiffOptions _options = new();
+    readonly NumericUpDown _threshold, _minSize, _wrongPenalty, _hintPenalty;
     SpotDiffGame? _game;
+    (int Threshold, int MinPixels, List<DiffRegion> Regions)? _extracted;   // 마지막 추출 결과 (같은 기준이면 다시 쓰기)
     (DiffRegion Region, DateTime Until)? _hint;
     bool _syncing, _noAnswer;
 
@@ -36,7 +39,38 @@ public sealed class SpotDiffPage : PlayPageBase
             v.ViewChanged += () => Sync(v);
         }
         _fx.Tick += (_, _) => TickEffects();
+
+        var bar = new PlaySettingsBar();
+        _threshold = bar.AddNumber("차이 기준", SpotDiffOptions.MinThreshold, SpotDiffOptions.MaxThreshold, SpotDiffOptions.MinThreshold, 5);
+        _minSize = bar.AddNumber("최소 크기(px)", SpotDiffOptions.MinPixels, SpotDiffOptions.MaxPixels, SpotDiffOptions.MinPixels, 50);
+        _wrongPenalty = bar.AddNumber("오답 감점(초)", 0, SpotDiffOptions.MaxWrongPenalty, 0, 5);
+        _hintPenalty = bar.AddNumber("힌트 감점(초)", 0, SpotDiffOptions.MaxHintPenalty, 0, 5);
+        bar.AddButton("새 퍼즐", NewShuffle);
+        Controls.Add(bar);
     }
+
+
+    static void Set(NumericUpDown n, double v) => n.Value = Math.Clamp((decimal)v, n.Minimum, n.Maximum);
+
+    SpotDiffOptions Opts => SpotDiffOptions.FromJson(Settings);
+
+    protected override JsonObject NormalizeSettings(JsonObject raw) => SpotDiffOptions.FromJson(raw).Normalized().ToJson();
+
+    protected override void ShowSettings(JsonObject settings)
+    {
+        var o = SpotDiffOptions.FromJson(settings);
+        Set(_threshold, o.DiffThreshold);
+        Set(_minSize, o.MinRegionPixels);
+        Set(_wrongPenalty, o.WrongPenaltySeconds);
+        Set(_hintPenalty, o.HintPenaltySeconds);
+    }
+
+    protected override JsonObject? ReadSettings(JsonObject current) =>
+        (SpotDiffOptions.FromJson(current) with
+        {
+            DiffThreshold = (int)_threshold.Value, MinRegionPixels = (int)_minSize.Value,
+            WrongPenaltySeconds = (int)_wrongPenalty.Value, HintPenaltySeconds = (int)_hintPenalty.Value,
+        }).ToJson();
 
     protected override bool CanReshuffle => false;
 
@@ -50,21 +84,28 @@ public sealed class SpotDiffPage : PlayPageBase
         "답안 이미지가 없어 틀린그림 찾기로 플레이할 수 없습니다.\n에디터(Ctrl+E)에서 답안 이미지(다른 곳이 있는 그림)를 넣으세요.";
 
     // 틀린그림은 실루엣 없이 두 그림을 그대로
-    protected override Bitmap CreateDisplay(PuzzleDocument puzzle, Bitmap original, Bitmap? answer)
+    protected override Bitmap CreateDisplay(PuzzleDocument puzzle, Bitmap original, Bitmap? answer) => new(original);
+
+    /// <summary>지금 설정으로 다른 곳 추출 (원본 · 답안 크기가 다르면 없음)</summary>
+    List<DiffRegion> Regions(SpotDiffOptions o)
     {
-        _options = SpotDiffOptions.FromJson(Options(puzzle));
-        if (_options.RegionList.Count == 0 && answer != null && answer.Size == original.Size)
-        {   // 다른 곳을 정해 두지 않은 퍼즐: 두 그림의 차이로 지금 찾음
-            var a = PixelBuffer.From(original);
-            var b = PixelBuffer.From(answer);
-            _options = _options with { Regions = DiffExtractor.Extract(a.Data, b.Data, original.Width, original.Height, _options.DiffThreshold, _options.MinRegionPixels) };
+        o = o.Normalized();
+        if (_extracted is { } e && e.Threshold == o.DiffThreshold && e.MinPixels == o.MinRegionPixels) return e.Regions;
+        var regions = new List<DiffRegion>();
+        if (OriginalImage is { } a && AnswerImage is { } b && a.Size == b.Size)
+        {
+            Cursor = Cursors.WaitCursor;
+            try { regions = o.Extract(PixelBuffer.From(a).Data, PixelBuffer.From(b).Data, a.Width, a.Height); }
+            finally { Cursor = Cursors.Default; }
         }
-        return new Bitmap(original);
+        _extracted = (o.DiffThreshold, o.MinRegionPixels, regions);
+        return regions;
     }
 
     protected override void OnImagesReady(Bitmap display, Bitmap? answer)
     {
         _noAnswer = answer == null;
+        _extracted = null;   // 새 퍼즐 이미지
         bool wide = display.Width > display.Height;
         _layout.SuspendLayout();
         _layout.Controls.Clear();
@@ -91,11 +132,22 @@ public sealed class SpotDiffPage : PlayPageBase
 
     protected override void OnCompletedChanged(bool completed) { _a.Invalidate(); _b.Invalidate(); }
 
-    protected override void StartNew(PuzzleDocument puzzle, ulong seed) => _game = new SpotDiffGame(_options);
+    protected override void StartNew(PuzzleDocument puzzle, ulong seed)
+    {
+        var o = Opts;
+        _game = new SpotDiffGame(o, Regions(o));
+        _hint = null;
+        _wrong.Clear();
+    }
 
     protected override bool Restore(PuzzleDocument puzzle, JsonObject state)
     {
-        _game = SpotDiffGame.FromJson(state, _options);
+        var o = Opts;
+        var game = SpotDiffGame.FromJson(state, o, Regions(o));
+        if (game == null) return false;
+        _game = game;
+        _hint = null;
+        _wrong.Clear();
         return true;
     }
 
@@ -106,7 +158,7 @@ public sealed class SpotDiffPage : PlayPageBase
         if (result == SpotDiffGame.Result.Wrong)
         {
             _wrong.Add((p, DateTime.Now.AddMilliseconds(700)));
-            AddPenalty(TimeSpan.FromSeconds(_options.WrongPenaltySeconds));
+            AddPenalty(TimeSpan.FromSeconds(_game.Options.WrongPenaltySeconds));
         }
         if (result == SpotDiffGame.Result.Found && _hint?.Region.Id == region!.Id) _hint = null;
         _fx.Start();
@@ -120,7 +172,7 @@ public sealed class SpotDiffPage : PlayPageBase
         var r = _game.Hint();
         if (r == null) return;
         _hint = (r, DateTime.Now.AddSeconds(3));
-        AddPenalty(TimeSpan.FromSeconds(_options.HintPenaltySeconds));
+        AddPenalty(TimeSpan.FromSeconds(_game.Options.HintPenaltySeconds));
         _a.CenterOn(r.CenterX, r.CenterY, 1.5);
         _fx.Start();
     }
@@ -170,7 +222,7 @@ public sealed class SpotDiffPage : PlayPageBase
     protected override bool CanUndo => _game?.CanUndo ?? false;
     protected override bool UndoMove() { bool ok = _game?.Undo() ?? false; _b.Invalidate(); return ok; }
     protected override string ProgressText => _game == null ? "" : _noAnswer ? "답안 이미지가 없습니다 (에디터에서 답안을 넣으세요)" :
-        _game.Regions.Count == 0 ? "다른 곳이 없습니다 (에디터에서 자동 추출)" : $"찾음 {_game.FoundCount}/{_game.Regions.Count}   ·   오답 {_game.Wrong}   ·   힌트 {_game.Hints}";
+        _game.Regions.Count == 0 ? "다른 곳이 없습니다 (차이 기준 · 최소 크기를 낮춰 보세요)" : $"찾음 {_game.FoundCount}/{_game.Regions.Count}   ·   오답 {_game.Wrong}   ·   힌트 {_game.Hints}";
 
     protected override void Dispose(bool disposing)
     {

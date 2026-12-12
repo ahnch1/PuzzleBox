@@ -5,7 +5,8 @@ using PuzzleBox.Gui.Play;
 namespace PuzzleBox.Jigsaw.Gui;
 
 /// <summary>
-/// 직소 화면 (기획서 3.3): 조각을 끌어 맞춤, 가까이 놓으면 붙고 묶음째 이동, 판 제자리 근처면 고정되며 답안 공개
+/// 직소 화면 (기획서 3.3): 조각을 끌어 맞춤, 가까이 놓으면 붙고 묶음째 이동, 판 제자리 근처면 고정되며 답안 공개.
+/// 맨 위 설정 줄: 조각 수 → '새 퍼즐'로 반영. 격자는 그림 비율로, 조각 모양 · 배치는 시드로 플레이할 때 만듦
 /// </summary>
 public sealed class JigsawPage : PlayPageBase
 {
@@ -13,11 +14,9 @@ public sealed class JigsawPage : PlayPageBase
     const float RenderScale = 0.5f;   // 조각 그림 배율 (2520 → 1260): 화면 크기 정도, 2배 확대까지 충분
 
     readonly JigsawView _view;
-    JigsawOptions _options = new();
+    readonly ComboBox _pieceChoice;
     JigsawGame? _game;
     JigsawPieces? _pieces;
-    Bitmap? _original, _answer, _display;
-    Size _imageSize;
 
     public JigsawPage() : this(new JigsawView { Dock = DockStyle.Fill }) { }
 
@@ -26,6 +25,11 @@ public sealed class JigsawPage : PlayPageBase
         Text = "직소 퍼즐";
         _view = view;
         _view.PieceDropped += AfterMove;
+        var bar = new PlaySettingsBar();
+        // 값 = 단계 번호 (0, 1, 2)
+        _pieceChoice = bar.AddChoice("조각 수", 0, JigsawOptions.PieceSteps.Length - 1, 0, i => $"{JigsawOptions.PieceSteps[i]}조각");
+        bar.AddButton("새 퍼즐 (섞기)", NewShuffle);
+        Controls.Add(bar);
     }
 
     protected override IEnumerable<ToolStripItem> GameMenuItems()
@@ -33,23 +37,27 @@ public sealed class JigsawPage : PlayPageBase
         yield return new ToolStripMenuItem("전체 보기(&F)", null, (_, _) => _view.ResetView(), Keys.Control | Keys.D0);
     }
 
-    protected override Bitmap CreateDisplay(PuzzleDocument puzzle, Bitmap original, Bitmap? answer)
-    {
-        _options = JigsawOptions.FromJson(Options(puzzle));
-        _imageSize = original.Size;
-        _original?.Dispose();
-        _original = new Bitmap(original);   // 조각 겉면은 원본 (base가 원본을 곧 버림)
-        return base.CreateDisplay(puzzle, original, answer);
-    }
+    JigsawOptions Opts => JigsawOptions.FromJson(Settings);
 
-    protected override void OnImagesReady(Bitmap display, Bitmap? answer) { _display = display; _answer = answer; }
+    protected override JsonObject NormalizeSettings(JsonObject raw) => JigsawOptions.FromJson(raw).ToJson();
+
+    protected override void ShowSettings(JsonObject settings) =>
+        PlaySettingsBar.Select(_pieceChoice, Array.IndexOf(JigsawOptions.PieceSteps, JigsawOptions.FromJson(settings).Pieces));
+
+    protected override JsonObject? ReadSettings(JsonObject current) =>
+        (JigsawOptions.FromJson(current) with { Pieces = JigsawOptions.PieceSteps[PlaySettingsBar.Value(_pieceChoice)] }).ToJson();
+
+    // 새 그림: 예전 그림으로 만든 조각은 버림
+    protected override void OnImagesReady(Bitmap display, Bitmap? answer) { _pieces?.Dispose(); _pieces = null; _game = null; }
+
+    Size ImageSize => OriginalImage!.Size;
 
     protected override void StartNew(PuzzleDocument puzzle, ulong seed) =>
-        Use(JigsawGame.New(_options.GridFor(_imageSize.Width, _imageSize.Height), _imageSize.Width, _imageSize.Height, seed));
+        Use(JigsawGame.New(Opts.GridFor(ImageSize.Width, ImageSize.Height), ImageSize.Width, ImageSize.Height, seed));
 
     protected override bool Restore(PuzzleDocument puzzle, JsonObject state)
     {
-        var g = JigsawGame.FromJson(state, _options.GridFor(_imageSize.Width, _imageSize.Height), _imageSize.Width, _imageSize.Height);
+        var g = JigsawGame.FromJson(state, Opts.GridFor(ImageSize.Width, ImageSize.Height), ImageSize.Width, ImageSize.Height);
         if (g == null) return false;
         Use(g);
         return true;
@@ -63,11 +71,11 @@ public sealed class JigsawPage : PlayPageBase
         {
             _pieces?.Dispose();
             Cursor = Cursors.WaitCursor;
-            try { _pieces = new JigsawPieces(game.Cut, _original!, _answer, RenderScale); }
+            try { _pieces = new JigsawPieces(game.Cut, OriginalImage!, AnswerImage, RenderScale); }
             finally { Cursor = Cursors.Default; }
         }
         _view.Completed = false;
-        _view.SetGame(game, _pieces!, _display!, _answer ?? _original!);
+        _view.SetGame(game, _pieces!, DisplayImage!, AnswerImage ?? OriginalImage!);
     }
 
     protected override void OnCompletedChanged(bool completed) { _view.Completed = completed; _view.Invalidate(); }
@@ -81,7 +89,7 @@ public sealed class JigsawPage : PlayPageBase
 
     protected override void Dispose(bool disposing)
     {
-        if (disposing) { _pieces?.Dispose(); _original?.Dispose(); }
+        if (disposing) _pieces?.Dispose();
         base.Dispose(disposing);
     }
 }

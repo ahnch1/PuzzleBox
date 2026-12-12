@@ -33,7 +33,7 @@ public sealed partial class PuzzleEditorForm : Form
         _modules = modules.Where(m => m.CreateOptionsEditor() != null).ToList();
         _puzzleDir = puzzleDir;
         _play = play;
-        Text = "퍼즐 만들기";
+        AppBranding.Apply(this, "퍼즐 만들기");
         Font = Theme.UiFont;
         Size = new Size(1180, 860);
         MinimumSize = new Size(900, 640);
@@ -80,7 +80,7 @@ public sealed partial class PuzzleEditorForm : Form
         foreach (var p in ImagePreset.All) _preset.Items.Add(p);
         foreach (var m in _modules) _mode.Items.Add(m.Mode.DisplayName);
         _preset.SelectedIndexChanged += (_, _) => { ApplySource(); UpdateFitInfo(); _options?.SetImageSize(Preset); };
-        _mode.SelectedIndexChanged += (_, _) => SwitchMode();
+        _mode.SelectedIndexChanged += (_, _) => { _playMode = Module?.Mode.Id; SwitchMode(); };
         _clearAnswer.Click += (_, _) => SetAnswer(null, null);
         _preset.SelectedItem = ImagePreset.Square;
         if (_mode.Items.Count > 0) _mode.SelectedIndex = 0;
@@ -96,13 +96,20 @@ public sealed partial class PuzzleEditorForm : Form
     ImagePreset Preset => (ImagePreset)_preset.SelectedItem!;
     IPuzzleModule? Module => _mode.SelectedIndex < 0 ? null : _modules[_mode.SelectedIndex];
 
+    /// <summary>시험 플레이 · 기본 플레이 방식. 설정 화면이 없는 종류에서 열었으면 그 종류</summary>
+    string? _playMode;
+    string? PlayMode => _playMode ?? Module?.Mode.Id;
+
     /// <summary>그 종류의 설정 화면 보이기 (새 퍼즐을 지금 플레이 화면의 종류로 시작할 때)</summary>
     public void SelectMode(string modeId)
     {
         int idx = _modules.ToList().FindIndex(m => m.Mode.Id == modeId);
-        if (idx < 0) return;
-        if (_mode.SelectedIndex == idx) SwitchMode();
-        else _mode.SelectedIndex = idx;
+        if (idx >= 0)
+        {
+            if (_mode.SelectedIndex == idx) SwitchMode();
+            else _mode.SelectedIndex = idx;
+        }
+        _playMode = modeId;
     }
 
     /// <summary>지금 설정 화면의 값을 종류별 모음에 넣기</summary>

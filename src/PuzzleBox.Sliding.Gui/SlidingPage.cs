@@ -1,21 +1,28 @@
 using System.Text.Json.Nodes;
 using PuzzleBox.Core.Model;
 using PuzzleBox.Gui.Board;
+using PuzzleBox.Gui.Play;
 
 namespace PuzzleBox.Sliding.Gui;
 
 /// <summary>
 /// 슬라이딩 퍼즐 화면: 빈칸과 같은 줄의 타일을 탭하면 그쪽으로 밀림, 방향키로 빈칸 옆 타일 이동.
 /// 완성하면 전체 답안 공개 (기획서 4.1).
+/// 맨 위 설정 줄: 크기 → '새 퍼즐'로 반영 (퍼즐 파일 설정과 다르면 저장할지 물어봄).
 /// </summary>
 public sealed class SlidingPage : BoardPageBase
 {
     protected override string ModeId => SlidingMode.ModeId;
     SlidingBoard? _b;
+    readonly PlaySettingsBar _bar = new();
+    readonly ComboBox _size;
 
     public SlidingPage() : base("슬라이딩 퍼즐\n탭: 빈칸 쪽으로 밀기 · 방향키")
     {
         Text = "슬라이딩 퍼즐";
+        _size = _bar.AddChoice("크기", SlidingOptions.MinSize, SlidingOptions.MaxSize, 4, n => $"{n}×{n}");
+        _bar.AddButton("새 퍼즐 (섞기)", NewShuffle);
+        Controls.Add(_bar);
         Board.AllowDrag = false;
         Board.CellClicked += (pos, _) => { if (_b != null && !IsCompleted && _b.Move(pos)) AfterMove(); };
         Board.TileAt = p => (_b?.TileAt(p) ?? p, 0);
@@ -23,14 +30,18 @@ public sealed class SlidingPage : BoardPageBase
         Board.IsHidden = p => _b != null && _b.IsBlank(p);
     }
 
-    SlidingOptions Settings(PuzzleDocument puzzle) => SlidingOptions.FromJson(Options(puzzle));
+    SlidingOptions Opts => SlidingOptions.FromJson(Settings);
 
-    protected override void StartNew(PuzzleDocument puzzle, ulong seed) => Bind(SlidingBoard.Shuffled(Settings(puzzle).Grid, seed));
+    protected override JsonObject NormalizeSettings(JsonObject raw) => new SlidingOptions(SlidingOptions.FromJson(raw).Grid.Columns).ToJson();
+    protected override void ShowSettings(JsonObject settings) => PlaySettingsBar.Select(_size, SlidingOptions.FromJson(settings).Grid.Columns);
+    protected override JsonObject? ReadSettings(JsonObject current) => new SlidingOptions(PlaySettingsBar.Value(_size)).ToJson();
+
+    protected override void StartNew(PuzzleDocument puzzle, ulong seed) => Bind(SlidingBoard.Shuffled(Opts.Grid, seed));
 
     protected override bool Restore(PuzzleDocument puzzle, JsonObject state)
     {
-        var b = SlidingBoard.FromJson(state, Settings(puzzle).Grid);
-        if (b == null) return false;
+        var b = SlidingBoard.FromJson(state);
+        if (b == null || b.Grid != Opts.Grid) return false;
         Bind(b);
         return true;
     }
@@ -40,7 +51,7 @@ public sealed class SlidingPage : BoardPageBase
     /// <summary>방향키: 누른 방향으로 타일이 움직임 (← 는 빈칸 오른쪽 타일이 왼쪽으로)</summary>
     protected override bool ProcessCmdKey(ref Message msg, Keys keyData)
     {
-        if (_b != null && !IsCompleted && Visible)
+        if (_b != null && !IsCompleted && Visible && !_bar.ContainsFocus)
         {
             var (c, r) = _b.Grid.CellOf(_b.Blank);
             (int dc, int dr)? d = keyData switch

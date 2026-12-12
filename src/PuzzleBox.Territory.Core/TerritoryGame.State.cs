@@ -6,16 +6,16 @@ namespace PuzzleBox.Territory;
 
 public sealed partial class TerritoryGame
 {
-    sealed record State(string Claimed, List<TerritoryEnemy> Enemies, int Player, int TrailStart, int[] Trail, int Lines, int Moves);
+    sealed record State(int Columns, int Rows, string Claimed, List<TerritoryEnemy> Enemies, int Player, int TrailStart, int[] Trail, int Lines, int Moves);
 
-    public JsonObject ToJson() => ModeData.Write(new State(
+    public JsonObject ToJson() => ModeData.Write(new State(Grid.Columns, Grid.Rows,
         CellMask.Encode(_cells.Select(c => c == Claimed).ToArray()), Enemies, Player, TrailStart, _trail.ToArray(), LinesUsed, Moves));
 
-    /// <summary>저장된 진행 (판 크기 · 장애물이 맞지 않으면 null)</summary>
+    /// <summary>저장된 진행. 판 크기 · 장애물(설정 · 시드로 만든 판)이 맞지 않으면 null</summary>
     public static TerritoryGame? FromJson(JsonObject? data, GridSize grid, TerritoryOptions options, ulong seed)
     {
         var s = ModeData.Read<State?>(data, () => null);
-        if (s == null) return null;
+        if (s == null || s.Columns != grid.Columns || s.Rows != grid.Rows || s.Enemies == null || s.Trail == null) return null;
         var claimed = CellMask.Decode(s.Claimed, grid.Count);
         var g = new TerritoryGame(grid, options, seed);
         if (claimed == null || s.Player < 0 || s.Player >= grid.Count) return null;

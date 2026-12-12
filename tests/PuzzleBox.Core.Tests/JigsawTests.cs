@@ -1,3 +1,4 @@
+using System.Text.Json.Nodes;
 using PuzzleBox.Core.Grid;
 using PuzzleBox.Jigsaw;
 
@@ -76,5 +77,28 @@ public class JigsawTests
         Drag(g, 0, 0, 0);
         Drag(g, 1, 250, 150);
         Assert.Single(g.GroupOf(0));
+    }
+
+    [Fact]
+    public void Options_OldFields_Ignored_PiecesSnapped()
+    {
+        // 예전 파일: Columns/Rows 저장됨 → 무시하고 그림 비율로 계산
+        var old = JsonNode.Parse("{\"pieces\":108,\"columns\":3,\"rows\":3}")!.AsObject();
+        var o = JigsawOptions.FromJson(old);
+        Assert.Equal(108, o.Pieces);
+        Assert.Equal(JigsawOptions.Choose(108, 2520, 1440), o.GridFor(2520, 1440));
+        Assert.False(o.ToJson().ContainsKey("columns"));
+        Assert.Equal(192, JigsawOptions.FromJson(new JsonObject { ["pieces"] = 500 }).Pieces);
+        Assert.Equal(48, JigsawOptions.FromJson(new JsonObject()).Pieces);
+        // 정규화는 다시 해도 같음 (파일 설정과 비교)
+        Assert.True(JsonNode.DeepEquals(o.ToJson(), JigsawOptions.FromJson(o.ToJson()).ToJson()));
+    }
+
+    [Fact]
+    public void Restore_OtherGrid_Rejected()
+    {
+        var g = JigsawGame.New(new GridSize(3, 2), 300, 200, 5);
+        Assert.Null(JigsawGame.FromJson(g.ToJson(), new GridSize(2, 3), 300, 200));
+        Assert.NotNull(JigsawGame.FromJson(g.ToJson(), new GridSize(3, 2), 300, 200));
     }
 }

@@ -42,16 +42,12 @@ public sealed class JigsawOptionsEditor : ModeOptionsEditor
     public override void LoadOptions(JsonObject data)
     {
         var o = JigsawOptions.FromJson(data);
-        int i = Array.IndexOf(JigsawOptions.PieceSteps, o.Pieces);
-        _pieces.SelectedIndex = i < 0 ? 0 : i;
+        _pieces.SelectedIndex = Math.Max(0, Array.IndexOf(JigsawOptions.PieceSteps, o.Pieces));
         UpdateInfo();
     }
 
-    public override JsonObject SaveOptions()
-    {
-        var g = Grid;
-        return new JigsawOptions(Target, g.Columns, g.Rows).ToJson();
-    }
+    /// <summary>조각 수만 저장 (격자는 플레이할 때 그림 비율로 계산)</summary>
+    public override JsonObject SaveOptions() => new JigsawOptions(Target).ToJson();
 
     public override GridSize? PreviewGrid => Grid;
 }

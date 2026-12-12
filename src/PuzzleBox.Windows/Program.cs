@@ -9,6 +9,7 @@ internal static class Program
     {
         ApplicationConfiguration.Initialize();
         Application.ThreadException += (_, e) => ReportUnhandled(e.Exception);
+        AppBranding.Icon = AppInfo.LoadIcon();
         var main = new MainForm(ModuleCatalog.Discover());
         if (args.Length > 0) main.Shown += (_, _) => main.OpenPuzzleFile(args[0]);
         Application.Run(main);

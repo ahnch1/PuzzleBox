@@ -71,12 +71,4 @@ public static class DiffExtractor
         if (y > 0) yield return i - w;
         if (y < h - 1) yield return i + w;
     }
-
-    /// <summary>여러 영역을 감싸는 하나로 (병합)</summary>
-    public static DiffRegion Merge(IReadOnlyList<DiffRegion> regions, string id)
-    {
-        double x0 = regions.Min(r => r.X), y0 = regions.Min(r => r.Y);
-        double x1 = regions.Max(r => r.X + r.Width), y1 = regions.Max(r => r.Y + r.Height);
-        return new DiffRegion(id, x0, y0, x1 - x0, y1 - y0);
-    }
 }

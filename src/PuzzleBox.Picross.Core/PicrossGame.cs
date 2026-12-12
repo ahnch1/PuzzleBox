@@ -61,14 +61,16 @@ public sealed class PicrossGame
     public bool RowDone(int r) => PicrossClues.Runs(Enumerable.Range(0, Grid.Columns).Select(c => _marks[Grid.IndexOf(c, r)] == PicrossMark.Filled)).SequenceEqual(Clues.RowClues[r]);
     public bool ColumnDone(int c) => PicrossClues.Runs(Enumerable.Range(0, Grid.Rows).Select(r => _marks[Grid.IndexOf(c, r)] == PicrossMark.Filled)).SequenceEqual(Clues.ColumnClues[c]);
 
-    sealed record State(string Marks, int Moves);
+    sealed record State(string Marks, int Moves, int Columns = 0, int Rows = 0);
 
-    public JsonObject ToJson() => ModeData.Write(new State(string.Concat(_marks.Select(m => (char)('0' + (int)m))), Moves));
+    public JsonObject ToJson() => ModeData.Write(new State(string.Concat(_marks.Select(m => (char)('0' + (int)m))), Moves, Grid.Columns, Grid.Rows));
 
+    /// <summary>복원. 격자가 다르거나 값이 맞지 않으면 null (예전 상태는 격자 없이 칸 수만 확인)</summary>
     public static PicrossGame? FromJson(JsonObject? data, GridSize grid, bool[] solution)
     {
         var s = ModeData.Read<State?>(data, () => null);
-        if (s == null || s.Marks.Length != grid.Count || s.Marks.Any(ch => ch < '0' || ch > '2')) return null;
+        if (s == null || s.Marks == null || s.Marks.Length != grid.Count || s.Marks.Any(ch => ch < '0' || ch > '2')) return null;
+        if (s.Columns != 0 && (s.Columns != grid.Columns || s.Rows != grid.Rows)) return null;
         var g = new PicrossGame(grid, solution) { Moves = s.Moves };
         for (int i = 0; i < grid.Count; i++) g._marks[i] = (PicrossMark)(s.Marks[i] - '0');
         return g;

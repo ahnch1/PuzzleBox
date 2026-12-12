@@ -8,6 +8,7 @@ namespace PuzzleBox.HiddenObject.Gui;
 /// <summary>
 /// 숨은그림 찾기 화면 (기획서 3.6): 확대 · 이동, 탭으로 찾기, 찾을 목록, 힌트(감점), 오답 감점.
 /// 플레이 그림 = 배경 + 아이템 합성 (메모리에서만).
+/// 항목(배치 · 아이템 이미지)은 언제나 퍼즐 파일의 것. 맨 위 설정 줄: 감점 · 판정 여유 → '새 퍼즐'로 반영.
 /// </summary>
 public sealed class HiddenObjectPage : PlayPageBase
 {
@@ -16,7 +17,8 @@ public sealed class HiddenObjectPage : PlayPageBase
     readonly FindListView _list;
     readonly System.Windows.Forms.Timer _fx = new() { Interval = 40 };
     readonly List<(PointF At, DateTime Until)> _wrongMarks = new();
-    HiddenObjectOptions _options = new();
+    readonly NumericUpDown _wrongPenalty, _hintPenalty, _padding;
+    List<HiddenItem> _items = new();   // 퍼즐 파일의 항목 (그림 합성 · 목록)
     HiddenObjectGame? _game;
     (HiddenItem Item, DateTime Until)? _hint;
     string? _flash;   // 방금 찾은 항목 (목록에서 누르면 그 위치)
@@ -31,13 +33,52 @@ public sealed class HiddenObjectPage : PlayPageBase
         _view.PaintOverlay += PaintMarks;
         _list.EntryClicked += id =>
         {
-            var item = _options.ItemList.FirstOrDefault(i => i.Id == id);
+            var item = _items.FirstOrDefault(i => i.Id == id);
             if (item == null || _game == null || !_game.IsFound(id)) return;
             _view.CenterOn(item.X, item.Y, 2);
             _flash = id;
         };
         _fx.Tick += (_, _) => TickEffects();
+
+        var bar = new PlaySettingsBar();
+        _wrongPenalty = bar.AddNumber("오답 감점(초)", 0, HiddenObjectOptions.MaxWrongPenalty, 0, 5);
+        _hintPenalty = bar.AddNumber("힌트 감점(초)", 0, HiddenObjectOptions.MaxHintPenalty, 0, 5);
+        _padding = bar.AddNumber("판정 확대(%)", 0, (int)(HiddenObjectOptions.MaxHitPadding * 100), 0, 5);
+        bar.AddButton("새 퍼즐 (처음부터)", NewShuffle);
+        Controls.Add(bar);
     }
+
+
+    static void Set(NumericUpDown n, double v) => n.Value = Math.Clamp((decimal)v, n.Minimum, n.Maximum);
+
+    HiddenObjectOptions Opts => HiddenObjectOptions.FromJson(Settings);
+
+    /// <summary>
+    /// 정규 형태: 값은 범위 안으로, 항목은 언제나 퍼즐 파일의 것으로 (진행 파일에 남은 옛 항목이 파일에 다시 저장되지 않게,
+    /// 파일 설정과 비교할 때 항목은 늘 같음)
+    /// </summary>
+    protected override JsonObject NormalizeSettings(JsonObject raw)
+    {
+        var o = HiddenObjectOptions.FromJson(raw);
+        if (Puzzle != null) o = o with { Items = HiddenObjectOptions.FromJson(Options(Puzzle)).Items };
+        return o.Normalized().ToJson();
+    }
+
+    protected override void ShowSettings(JsonObject settings)
+    {
+        var o = HiddenObjectOptions.FromJson(settings);
+        Set(_wrongPenalty, o.WrongPenaltySeconds);
+        Set(_hintPenalty, o.HintPenaltySeconds);
+        Set(_padding, Math.Round(o.HitPadding * 100));
+    }
+
+    // 항목은 current 그대로 두고 설정 줄 값만 덮어씀
+    protected override JsonObject? ReadSettings(JsonObject current) =>
+        (HiddenObjectOptions.FromJson(current) with
+        {
+            WrongPenaltySeconds = (int)_wrongPenalty.Value, HintPenaltySeconds = (int)_hintPenalty.Value,
+            HitPadding = (double)_padding.Value / 100,
+        }).ToJson();
 
     static Control BuildLayout(ZoomPanView view, FindListView list)
     {
@@ -62,15 +103,15 @@ public sealed class HiddenObjectPage : PlayPageBase
 
     protected override Bitmap CreateDisplay(PuzzleDocument puzzle, Bitmap original, Bitmap? answer)
     {
-        _options = HiddenObjectOptions.FromJson(Options(puzzle));
-        return HiddenRenderer.Compose(original, _options.ItemList, puzzle.Assets);
+        _items = HiddenObjectOptions.FromJson(Options(puzzle)).ItemList.ToList();
+        return HiddenRenderer.Compose(original, _items, puzzle.Assets);
     }
 
     protected override void OnImagesReady(Bitmap display, Bitmap? answer)
     {
         _view.Image = display;
         var entries = new List<FindListView.Entry>();
-        foreach (var item in _options.ItemList)
+        foreach (var item in _items)
         {
             Bitmap? color = null, shadow = null;
             if (item.Asset != null && Puzzle!.Assets.TryGetValue(item.Asset, out var png))
@@ -94,13 +135,20 @@ public sealed class HiddenObjectPage : PlayPageBase
 
     protected override void OnCompletedChanged(bool completed) { _view.Invalidate(); _list.Invalidate(); }
 
-    protected override void StartNew(PuzzleDocument puzzle, ulong seed) => _game = new HiddenObjectGame(_options);
+    protected override void StartNew(PuzzleDocument puzzle, ulong seed)
+    {
+        _game = new HiddenObjectGame(Opts);
+        ClearEffects();
+    }
 
     protected override bool Restore(PuzzleDocument puzzle, JsonObject state)
     {
-        _game = HiddenObjectGame.FromJson(state, _options);
+        _game = HiddenObjectGame.FromJson(state, Opts);
+        ClearEffects();
         return true;
     }
+
+    void ClearEffects() { _hint = null; _flash = null; _wrongMarks.Clear(); _list.Invalidate(); }
 
     void OnTap(PointF p)
     {
@@ -109,7 +157,7 @@ public sealed class HiddenObjectPage : PlayPageBase
         if (result == HiddenObjectGame.Result.Wrong)
         {
             _wrongMarks.Add((p, DateTime.Now.AddMilliseconds(700)));
-            AddPenalty(TimeSpan.FromSeconds(_options.WrongPenaltySeconds));
+            AddPenalty(TimeSpan.FromSeconds(_game.Options.WrongPenaltySeconds));
         }
         if (result == HiddenObjectGame.Result.Found && _hint?.Item.Id == item!.Id) _hint = null;
         _fx.Start();
@@ -123,7 +171,7 @@ public sealed class HiddenObjectPage : PlayPageBase
         var item = _game.Hint();
         if (item == null) return;
         _hint = (item, DateTime.Now.AddSeconds(3));
-        AddPenalty(TimeSpan.FromSeconds(_options.HintPenaltySeconds));
+        AddPenalty(TimeSpan.FromSeconds(_game.Options.HintPenaltySeconds));
         _view.CenterOn(item.X, item.Y, 1.5);
         _fx.Start();
     }
@@ -140,7 +188,7 @@ public sealed class HiddenObjectPage : PlayPageBase
     void PaintMarks(Graphics g)
     {
         if (_game == null) return;
-        foreach (var item in _options.ItemList.Where(i => _game.IsFound(i.Id)))
+        foreach (var item in _game.Items.Where(i => _game.IsFound(i.Id)))
         {
             var r = Ring(item, 1.15f);
             using var pen = new Pen(item.Id == _flash ? Color.FromArgb(241, 196, 15) : Color.FromArgb(46, 204, 113), 4);

@@ -14,5 +14,6 @@ public sealed class RotationModule : IPuzzleModule
     public ModeOptionsEditor? CreateOptionsEditor() => new GridOptionsEditor(
         RotationOptions.MinSize, RotationOptions.MaxSize, square: false,
         data => RotationOptions.FromJson(data).Grid,
-        grid => new RotationOptions(grid.Columns, grid.Rows).ToJson());
+        (grid, rotate) => new RotationOptions(grid.Columns, grid.Rows, rotate).ToJson(),
+        "회전 포함", data => RotationOptions.FromJson(data).Rotate);
 }

@@ -2,21 +2,31 @@ using System.Text.Json.Nodes;
 using PuzzleBox.Core.Model;
 using PuzzleBox.Gui.Board;
 using PuzzleBox.Gui.Imaging;
+using PuzzleBox.Gui.Play;
 
 namespace PuzzleBox.Rotation.Gui;
 
 /// <summary>
 /// 회전 퍼즐 화면: 탭(왼쪽 클릭) → 시계 방향 회전, 오른쪽 클릭 → 반시계, 끌어 놓기 → 두 타일 교환.
 /// 타일이 위치 · 방향 모두 맞으면 그 자리에 답안 이미지 공개 (기획서 4.1).
+/// 맨 위 설정 줄: 가로 × 세로 · 회전 포함 → '새 퍼즐'로 반영 (퍼즐 파일 설정과 다르면 저장할지 물어봄).
 /// </summary>
 public sealed class RotationPage : BoardPageBase
 {
     protected override string ModeId => RotationMode.ModeId;
     RotationBoard? _b;
+    readonly ComboBox _columns, _rows;
+    readonly CheckBox _rotate;
 
     public RotationPage() : base("회전 퍼즐\n탭: 회전 · 끌어 놓기: 교환")
     {
         Text = "회전 퍼즐";
+        var bar = new PlaySettingsBar();
+        _columns = bar.AddChoice("가로", RotationOptions.MinSize, RotationOptions.MaxSize, 4);
+        _rows = bar.AddChoice("× 세로", RotationOptions.MinSize, RotationOptions.MaxSize, 4);
+        _rotate = bar.AddCheck("회전 포함", true);
+        bar.AddButton("새 퍼즐 (섞기)", NewShuffle);
+        Controls.Add(bar);
         Board.CellClicked += (pos, button) =>
         {
             if (_b == null || IsCompleted) return;
@@ -28,23 +38,38 @@ public sealed class RotationPage : BoardPageBase
         Board.RevealAnswer = p => _b?.IsCorrect(p) ?? false;
     }
 
-    (RotationOptions Options, int Step) Settings(PuzzleDocument puzzle)
+    RotationOptions Opts => RotationOptions.FromJson(Settings);
+
+    protected override JsonObject NormalizeSettings(JsonObject raw)
     {
-        var o = RotationOptions.FromJson(Options(puzzle));
-        return (o, RotationBoard.StepFor(o.Grid, puzzle.ImageWidth, puzzle.ImageHeight));
+        var o = RotationOptions.FromJson(raw);
+        return (o with { Columns = o.Grid.Columns, Rows = o.Grid.Rows }).ToJson();
     }
+
+    protected override void ShowSettings(JsonObject settings)
+    {
+        var o = RotationOptions.FromJson(settings);
+        PlaySettingsBar.Select(_columns, o.Grid.Columns);
+        PlaySettingsBar.Select(_rows, o.Grid.Rows);
+        _rotate.Checked = o.Rotate;
+    }
+
+    protected override JsonObject? ReadSettings(JsonObject current) =>
+        (RotationOptions.FromJson(current) with { Columns = PlaySettingsBar.Value(_columns), Rows = PlaySettingsBar.Value(_rows), Rotate = _rotate.Checked }).ToJson();
+
+    static int StepFor(PuzzleDocument puzzle, Core.Grid.GridSize grid) => RotationBoard.StepFor(grid, puzzle.ImageWidth, puzzle.ImageHeight);
 
     protected override void StartNew(PuzzleDocument puzzle, ulong seed)
     {
-        var (o, step) = Settings(puzzle);
-        Bind(RotationBoard.Shuffled(o.Grid, step, seed));
+        var o = Opts;
+        Bind(RotationBoard.Shuffled(o.Grid, StepFor(puzzle, o.Grid), seed, o.Rotate));
     }
 
     protected override bool Restore(PuzzleDocument puzzle, JsonObject state)
     {
-        var (o, step) = Settings(puzzle);
-        var b = RotationBoard.FromJson(state, o.Grid, step);
-        if (b == null) return false;
+        var o = Opts;
+        var b = RotationBoard.FromJson(state, g => StepFor(puzzle, g));
+        if (b == null || b.Grid != o.Grid || b.AllowRotate != o.Rotate) return false;
         Bind(b);
         return true;
     }

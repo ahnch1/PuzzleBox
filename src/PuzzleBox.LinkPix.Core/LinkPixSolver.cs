@@ -28,6 +28,7 @@ public static class LinkPixSolver
         var covered = new bool[grid.Count];
         var chosen = new List<int>();
         int found = 0, nodes = 0;
+        bool truthSeen = false;
         List<int[]>? other = null;
         var truth = puzzle.Paths.Select(p => string.Join(",", p.Order())).ToHashSet();
 
@@ -41,9 +42,10 @@ public static class LinkPixSolver
             {
                 if (covered.All(c => c))
                 {
-                    found++;
+                    // 정답과 칸 묶음이 같고 길만 다른 해는 같은 그림이므로 한 번만 셈
                     var sol = chosen.Select(k => cands[k]).ToList();
-                    if (other == null && sol.Any(p => !truth.Contains(string.Join(",", p.Order())))) other = sol;
+                    if (sol.Any(p => !truth.Contains(string.Join(",", p.Order())))) { found++; other ??= sol; }
+                    else if (!truthSeen) { found++; truthSeen = true; }
                 }
                 return found >= 2;
             }

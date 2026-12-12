@@ -87,19 +87,24 @@ public sealed class LinkPixGame
         return true;
     }
 
-    sealed record State(List<int[]> Links, int Moves);
+    sealed record State(List<int[]> Links, int Moves, int Columns = 0, int Rows = 0);
 
-    public JsonObject ToJson() => ModeData.Write(new State(_links.ToList(), Moves));
+    public JsonObject ToJson() => ModeData.Write(new State(_links.ToList(), Moves, Puzzle.Grid.Columns, Puzzle.Grid.Rows));
 
-    public static LinkPixGame FromJson(JsonObject? data, LinkPixPuzzle puzzle)
+    /// <summary>복원. 격자 크기가 다르거나 이 퍼즐에 맞지 않는 연결이 있으면 null (다른 설정 · 시드로 만든 판)</summary>
+    public static LinkPixGame? FromJson(JsonObject? data, LinkPixPuzzle puzzle)
     {
-        var g = new LinkPixGame(puzzle);
         var s = ModeData.Read<State?>(data, () => null);
-        if (s == null) return g;
+        if (s?.Links == null) return null;
+        if (s.Columns != 0 && (s.Columns != puzzle.Grid.Columns || s.Rows != puzzle.Grid.Rows)) return null;
+        var g = new LinkPixGame(puzzle);
         foreach (var l in s.Links)
-            if (l.All(c => c >= 0 && c < puzzle.Grid.Count) && g.IsComplete(l) && l.All(c => g._owner[c] < 0)
-                && l.Zip(l.Skip(1)).All(p => puzzle.Adjacent(p.First, p.Second)))
-                g.Add(l);
+        {
+            if (l == null || !l.All(c => c >= 0 && c < puzzle.Grid.Count) || !g.IsComplete(l) || l.Any(c => g._owner[c] >= 0)
+                || !l.Zip(l.Skip(1)).All(p => puzzle.Adjacent(p.First, p.Second)))
+                return null;
+            g.Add(l);
+        }
         g.Moves = s.Moves;
         return g;
     }

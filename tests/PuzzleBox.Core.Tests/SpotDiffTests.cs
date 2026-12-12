@@ -35,20 +35,50 @@ public class SpotDiffTests
         Assert.Equal(2, DiffExtractor.Extract(Image(), b, W, H, 40, 50, merge: 0).Count);
     }
 
+    static readonly List<DiffRegion> Two = [new DiffRegion("a", 0, 0, 20, 20), new DiffRegion("b", 100, 0, 20, 20)];
+
     [Fact]
     public void Game_TapFoundWrongHint()
     {
-        var o = new SpotDiffOptions([new DiffRegion("a", 0, 0, 20, 20), new DiffRegion("b", 100, 0, 20, 20)], HitPadding: 0);
-        var g = new SpotDiffGame(o);
+        var o = new SpotDiffOptions(HitPadding: 0);
+        var g = new SpotDiffGame(o, Two);
         Assert.Equal(SpotDiffGame.Result.Found, g.Tap(10, 10).Result);
         Assert.Equal(SpotDiffGame.Result.AlreadyFound, g.Tap(10, 10).Result);
         Assert.Equal(SpotDiffGame.Result.Wrong, g.Tap(60, 60).Result);
         Assert.Equal("b", g.Hint()!.Id);
-        var back = SpotDiffGame.FromJson(g.ToJson(), o);
+        var back = SpotDiffGame.FromJson(g.ToJson(), o, Two)!;
         Assert.True(back.IsFound("a"));
         Assert.Equal(1, back.Wrong);
         g.Tap(110, 10);
         Assert.True(g.IsSolved);
+    }
+
+    [Fact]
+    public void Restore_RejectsDifferentRegions()
+    {
+        var o = new SpotDiffOptions(HitPadding: 0);
+        var g = new SpotDiffGame(o, Two);
+        g.Tap(110, 10);   // "b" 찾음
+        var state = g.ToJson();
+        Assert.Null(SpotDiffGame.FromJson(state, o, Two.Take(1).ToList()));   // 개수가 다름
+        Assert.Null(SpotDiffGame.FromJson(state, o, [Two[0], Two[1] with { Id = "c" }]));   // 찾은 곳이 없음
+        Assert.Null(SpotDiffGame.FromJson(new System.Text.Json.Nodes.JsonObject(), o, Two));   // 예전 형식 (개수 없음)
+        Assert.NotNull(SpotDiffGame.FromJson(state, o, Two));
+    }
+
+    [Fact]
+    public void Options_ExtractUsesSettings_AndIgnoresOldRegions()
+    {
+        var b = Image((20, 20, 16), (150, 60, 20));
+        Assert.Equal(2, new SpotDiffOptions(MinRegionPixels: 50).Extract(Image(), b, W, H).Count);
+        Assert.Single(new SpotDiffOptions(MinRegionPixels: 300).Extract(Image(), b, W, H));   // 16×16=256 < 300
+
+        var old = System.Text.Json.Nodes.JsonNode.Parse("""{"regions":[{"id":"d1","x":0,"y":0,"width":5,"height":5}],"diffThreshold":999,"minRegionPixels":1}""")!.AsObject();
+        var o = SpotDiffOptions.FromJson(old).Normalized();
+        Assert.Equal(SpotDiffOptions.MaxThreshold, o.DiffThreshold);
+        Assert.Equal(SpotDiffOptions.MinPixels, o.MinRegionPixels);
+        Assert.False(o.ToJson().ContainsKey("regions"));
+        Assert.True(System.Text.Json.Nodes.JsonNode.DeepEquals(o.ToJson(), SpotDiffOptions.FromJson(o.ToJson()).Normalized().ToJson()));
     }
 }
 

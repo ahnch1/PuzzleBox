@@ -14,5 +14,5 @@ public sealed class SlidingModule : IPuzzleModule
     public ModeOptionsEditor? CreateOptionsEditor() => new GridOptionsEditor(
         SlidingOptions.MinSize, SlidingOptions.MaxSize, square: true,
         data => SlidingOptions.FromJson(data).Grid,
-        grid => new SlidingOptions(grid.Columns).ToJson());
+        (grid, _) => new SlidingOptions(grid.Columns).ToJson());
 }

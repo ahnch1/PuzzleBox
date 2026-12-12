@@ -17,6 +17,8 @@ public interface IPuzzlePage
     void OpenPuzzle(PuzzleDocument puzzle, ProgressDocument? progress);
     /// <summary>자동 저장용 현재 진행 상태 (열린 퍼즐이 없으면 null)</summary>
     ProgressDocument? CaptureProgress();
+    /// <summary>플레이 화면에서 바꾼 설정을 퍼즐 파일에 저장해 달라는 요청 (PuzzleDocument.Modes가 이미 바뀌어 있음)</summary>
+    event Action<PuzzleDocument>? SaveRequested;
     /// <summary>창을 닫아도 되는지</summary>
     bool ConfirmClose();
     void Shutdown();

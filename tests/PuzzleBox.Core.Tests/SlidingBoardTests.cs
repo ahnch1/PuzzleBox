@@ -50,11 +50,13 @@ public class SlidingBoardTests
     {
         var g = new GridSize(4, 4);
         var b = SlidingBoard.Shuffled(g, 3);
-        Assert.Equal(Tiles(b), Tiles(SlidingBoard.FromJson(b.ToJson(), g)!));
+        var back = SlidingBoard.FromJson(b.ToJson())!;
+        Assert.Equal(g, back.Grid);
+        Assert.Equal(Tiles(b), Tiles(back));
         var bad = b.ToJson();
         var arr = bad["tiles"]!.AsArray();
         int i = b.Blank == 0 ? 1 : 0, j = b.Blank == 2 ? 3 : 2;
         (arr[i], arr[j]) = (arr[j]!.DeepClone(), arr[i]!.DeepClone());
-        Assert.Null(SlidingBoard.FromJson(bad, g));
+        Assert.Null(SlidingBoard.FromJson(bad));
     }
 }

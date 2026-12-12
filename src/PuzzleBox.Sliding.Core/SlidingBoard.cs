@@ -128,10 +128,13 @@ public sealed class SlidingBoard
 
     public JsonObject ToJson() => ModeData.Write(new State(Grid.Columns, Grid.Rows, _tile, Moves));
 
-    public static SlidingBoard? FromJson(JsonObject? data, GridSize grid)
+    /// <summary>진행 상태 복원. 격자 크기는 상태에 저장된 값 (퍼즐 파일에는 없음). 값이 잘못되면 null</summary>
+    public static SlidingBoard? FromJson(JsonObject? data)
     {
         var s = ModeData.Read<State?>(data, () => null);
-        if (s == null || s.Columns != grid.Columns || s.Rows != grid.Rows || s.Tiles.Length != grid.Count) return null;
+        if (s == null || s.Columns < 2 || s.Rows < 2 || s.Tiles == null) return null;
+        var grid = new GridSize(s.Columns, s.Rows);
+        if (s.Tiles.Length != grid.Count) return null;
         if (!s.Tiles.Order().SequenceEqual(Enumerable.Range(0, grid.Count))) return null;
         if (!IsSolvable(s.Tiles, grid)) return null;
         return new SlidingBoard(grid, (int[])s.Tiles.Clone()) { Moves = s.Moves };

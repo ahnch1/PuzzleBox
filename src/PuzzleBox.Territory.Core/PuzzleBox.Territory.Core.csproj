@@ -2,13 +2,18 @@
   <!--
     땅따먹기 엔진 (UI 무관, net8.0): 규칙 · 섞기/생성 · 정답 판정 · 진행 상태 (ModeData/State JSON 변환)
       TerritoryMode      퍼즐 종류 정보 (IPuzzleMode)
-      TerritoryOptions   퍼즐 파일에 저장하는 설정
+      TerritoryOptions   퍼즐 파일에 저장하는 설정 (값만. 적 · 장애물 배치는 판 시드로)
+      TerritoryObstacles 시드로 장애물 배치
     공용 기능(격자, 난수, 저장)은 PuzzleBox.Core를 쓰고, 다른 종류의 프로젝트는 참조하지 않는다.
   -->
   <PropertyGroup>
     <TargetFramework>net8.0</TargetFramework>
     <RootNamespace>PuzzleBox.Territory</RootNamespace>
   </PropertyGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="PuzzleBox.Core.Tests" />
+  </ItemGroup>
 
   <ItemGroup>
     <ProjectReference Include="..\PuzzleBox.Core\PuzzleBox.Core.csproj" />

@@ -71,7 +71,7 @@ public sealed class HiddenOptionsEditor : ModeOptionsEditor
         UpdateSummary();
     }
 
-    public override JsonObject SaveOptions() => Current.ToJson();
+    public override JsonObject SaveOptions() => Current.Normalized().ToJson();
     public override GridSize? PreviewGrid => null;
 
     public override IReadOnlyDictionary<string, byte[]> SaveAssets() =>

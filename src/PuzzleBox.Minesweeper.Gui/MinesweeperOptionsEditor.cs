@@ -1,13 +1,12 @@
 using System.Text.Json.Nodes;
 using PuzzleBox.Core.Grid;
 using PuzzleBox.Gui.Editor;
-using PuzzleBox.Gui.Imaging;
 
 namespace PuzzleBox.Minesweeper.Gui;
 
 /// <summary>
 /// 에디터 안의 지뢰찾기 설정: 칸 수(10~30), 지뢰 수, 목숨, 추측 없는 배치, 지뢰 배치(무작위 / 그림 모양 안 / 밖).
-/// 모양 마스크는 저장할 때 답안 그림(없으면 원본)에서 만듦
+/// 퍼즐 파일에는 설정만 저장. 모양 마스크는 플레이할 때 답안 그림(없으면 원본)에서 만듦
 /// </summary>
 public sealed class MinesweeperOptionsEditor : ModeOptionsEditor
 {
@@ -46,7 +45,7 @@ public sealed class MinesweeperOptionsEditor : ModeOptionsEditor
     void Notify()
     {
         if (_loading) return;
-        _mines.Maximum = _cols.Value * _rows.Value - 9;
+        _mines.Maximum = MinesweeperOptions.MaxMines((int)_cols.Value, (int)_rows.Value);
         UpdateInfo();
         OnChanged();
     }
@@ -64,7 +63,7 @@ public sealed class MinesweeperOptionsEditor : ModeOptionsEditor
         _loading = true;
         var o = MinesweeperOptions.FromJson(data);
         _cols.Value = o.Columns; _rows.Value = o.Rows;
-        _mines.Maximum = o.Columns * o.Rows - 9;
+        _mines.Maximum = MinesweeperOptions.MaxMines(o.Columns, o.Rows);
         _mines.Value = o.Mines; _lives.Value = o.Lives;
         _noGuess.Checked = o.NoGuess;
         _placement.SelectedIndex = (int)o.Placement;
@@ -72,17 +71,8 @@ public sealed class MinesweeperOptionsEditor : ModeOptionsEditor
         UpdateInfo();
     }
 
-    public override JsonObject SaveOptions()
-    {
-        var placement = (MinePlacement)_placement.SelectedIndex;
-        string? mask = null;
-        if (placement != MinePlacement.Random)
-        {
-            using var image = AnswerProvider?.Invoke() ?? ImageProvider?.Invoke();
-            if (image != null) mask = CellMask.Encode(ShapeMask.Build(image, (int)_cols.Value, (int)_rows.Value));
-        }
-        return new MinesweeperOptions((int)_cols.Value, (int)_rows.Value, (int)_mines.Value, (int)_lives.Value, _noGuess.Checked, placement, mask).ToJson();
-    }
+    public override JsonObject SaveOptions() =>
+        new MinesweeperOptions((int)_cols.Value, (int)_rows.Value, (int)_mines.Value, (int)_lives.Value, _noGuess.Checked, (MinePlacement)_placement.SelectedIndex).ToJson();
 
     public override GridSize? PreviewGrid => new((int)_cols.Value, (int)_rows.Value);
 }

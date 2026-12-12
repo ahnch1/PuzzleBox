@@ -1,19 +1,22 @@
 using System.Text.Json.Nodes;
-using PuzzleBox.Core.Grid;
 using PuzzleBox.Core.Model;
-using PuzzleBox.Gui.Imaging;
 using PuzzleBox.Gui.Play;
 
 namespace PuzzleBox.LinkPix.Gui;
 
-/// <summary>같은 값 연결 화면 (기획서 3.5): 경로를 모두 이으면 픽셀 그림 완성 → 답안 이미지로 전환</summary>
+/// <summary>
+/// 같은 값 연결 화면 (기획서 3.5): 경로를 모두 이으면 픽셀 그림 완성 → 답안 이미지로 전환.
+/// 퍼즐(색 · 경로)은 그림(답안, 없으면 원본) + 설정 + 판 시드로 플레이할 때 만듦.
+/// 맨 위 설정 줄: 크기 · 색 수 · 최대 길이 → '새 퍼즐'로 반영 (퍼즐 파일 설정과 다르면 저장할지 물어봄)
+/// </summary>
 public sealed class LinkPixPage : PlayPageBase
 {
     protected override string ModeId => LinkPixMode.ModeId;
     readonly LinkPixView _view;
     readonly System.Windows.Forms.Timer _fade = new() { Interval = 30 };
-    LinkPixPuzzle? _puzzle;
-    Color[] _palette = [];
+    readonly ComboBox _size, _colors, _maxLen;
+    LinkPixBuilder.Result? _built;
+    (string Settings, ulong Seed, Bitmap? Image) _builtKey;
     LinkPixGame? _game;
     Bitmap? _final;
 
@@ -25,22 +28,33 @@ public sealed class LinkPixPage : PlayPageBase
         _view = view;
         _view.Changed += AfterMove;
         _fade.Tick += (_, _) => { _view.Done = Math.Min(1, _view.Done + 0.03f); if (_view.Done >= 1) _fade.Stop(); };
+        var bar = new PlaySettingsBar();
+        // 크기는 Sizes의 번호로 고름 (10 · 15 · 20 · 25칸)
+        _size = bar.AddChoice("크기", 0, LinkPixOptions.Sizes.Length - 1, 1, i => $"가로 {LinkPixOptions.Sizes[i]}");
+        _size.Width = 84;
+        _colors = bar.AddChoice("색 수", LinkPixOptions.MinColors, LinkPixOptions.MaxColors, 3);
+        _maxLen = bar.AddChoice("최대 길이", LinkPixOptions.MinLength, LinkPixOptions.MaxLengthLimit, 8);
+        bar.AddButton("새 퍼즐", NewShuffle);
+        Controls.Add(bar);
     }
 
-    protected override bool CanReshuffle => false;
+    LinkPixOptions Opts => LinkPixOptions.FromJson(Settings);
+
+    protected override JsonObject NormalizeSettings(JsonObject raw) => LinkPixOptions.FromJson(raw).ToJson();
+
+    protected override void ShowSettings(JsonObject settings)
+    {
+        var o = LinkPixOptions.FromJson(settings);
+        PlaySettingsBar.Select(_size, Array.IndexOf(LinkPixOptions.Sizes, o.Columns));
+        PlaySettingsBar.Select(_colors, o.Colors);
+        PlaySettingsBar.Select(_maxLen, o.MaxLength);
+    }
+
+    protected override JsonObject? ReadSettings(JsonObject current) =>
+        new LinkPixOptions(LinkPixOptions.Sizes[PlaySettingsBar.Value(_size)], PlaySettingsBar.Value(_colors), PlaySettingsBar.Value(_maxLen)).ToJson();
 
     protected override Bitmap CreateDisplay(PuzzleDocument puzzle, Bitmap original, Bitmap? answer)
     {
-        var o = LinkPixOptions.FromJson(Options(puzzle));
-        var grid = o.Grid(original.Width, original.Height);
-        _puzzle = o.Puzzle(grid);
-        if (_puzzle == null || o.Palette == null)
-        {   // 예전 파일 등: 지금 만듦
-            var (pal, idx) = ColorQuantizer.Reduce(Pixelate.Average(answer ?? original, grid), o.Colors);
-            _palette = pal;
-            _puzzle = LinkPixSolver.MakeUnique(LinkPixPuzzle.Generate(grid, idx, o.MaxLength, puzzle.Seed)).Puzzle;
-        }
-        else _palette = o.Palette.Select(ColorTranslator.FromHtml).ToArray();
         _final?.Dispose();
         _final = new Bitmap(answer ?? original);
         return base.CreateDisplay(puzzle, original, answer);
@@ -48,15 +62,35 @@ public sealed class LinkPixPage : PlayPageBase
 
     protected override void OnImagesReady(Bitmap display, Bitmap? answer) { }
 
-    protected override void StartNew(PuzzleDocument puzzle, ulong seed) => Use(new LinkPixGame(_puzzle!));
+    /// <summary>지금 설정 · 시드의 퍼즐 (같은 설정 · 시드 · 그림이면 다시 만들지 않음)</summary>
+    LinkPixBuilder.Result Build(ulong seed)
+    {
+        var image = AnswerImage ?? OriginalImage!;
+        var key = (Settings.ToJsonString(), seed, (Bitmap?)image);
+        if (_built != null && _builtKey == key) return _built;
+        var old = Cursor;
+        Cursor = Cursors.WaitCursor;
+        try { _built = LinkPixBuilder.Build(image, Opts, seed); }
+        finally { Cursor = old; }
+        _builtKey = key;
+        return _built;
+    }
 
-    protected override bool Restore(PuzzleDocument puzzle, JsonObject state) { Use(LinkPixGame.FromJson(state, _puzzle!)); return true; }
+    protected override void StartNew(PuzzleDocument puzzle, ulong seed) => Use(new LinkPixGame(Build(seed).Puzzle));
+
+    protected override bool Restore(PuzzleDocument puzzle, JsonObject state)
+    {
+        var game = LinkPixGame.FromJson(state, Build(Seed).Puzzle);
+        if (game == null) return false;
+        Use(game);
+        return true;
+    }
 
     void Use(LinkPixGame game)
     {
         _game = game;
         _view.Locked = false;
-        _view.SetGame(game, _palette, _final!);
+        _view.SetGame(game, _built!.Palette, _final!);
     }
 
     protected override void OnCompletedChanged(bool completed)

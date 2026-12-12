@@ -56,9 +56,9 @@ public sealed partial class PuzzleEditorForm
         if (_original == null) { MessageBox.Show(this, "원본 이미지를 먼저 불러오세요.", Text); return null; }
         if (Module == null || _options == null) return null;
         var preset = Preset;
-        var doc = _editing ?? new PuzzleDocument { ModeId = Module.Mode.Id, Seed = SeededRandom.NewSeed() };
+        var doc = _editing ?? new PuzzleDocument { ModeId = PlayMode!, Seed = SeededRandom.NewSeed() };
         StashOptions();
-        doc.ModeId = Module.Mode.Id;   // 기본 플레이 방식
+        doc.ModeId = PlayMode!;   // 기본 플레이 방식
         doc.Title = _title.Text.Trim();
         doc.ImageWidth = preset.Width;
         doc.ImageHeight = preset.Height;
@@ -86,7 +86,7 @@ public sealed partial class PuzzleEditorForm
 
     void TestPlay()
     {
-        if (BuildDocument() is { } doc && Module != null) _play(doc, Module.Mode.Id);
+        if (BuildDocument() is { } doc && PlayMode != null) _play(doc, PlayMode);
     }
 
     void Save(bool saveAs)

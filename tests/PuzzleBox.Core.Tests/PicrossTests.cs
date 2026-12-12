@@ -1,3 +1,4 @@
+using System.Text.Json.Nodes;
 using PuzzleBox.Core.Grid;
 using PuzzleBox.Picross;
 
@@ -64,5 +65,42 @@ public class PicrossTests
         g.Undo();
         Assert.False(g.IsSolved);
         Assert.Equal(3, g.Moves);
+    }
+
+    [Fact]
+    public void Options_OldFields_Ignored_Normalized()
+    {
+        // 예전 파일: Rows · Cells 저장됨 → 무시 (세로는 그림 비율, 정답 칸은 플레이할 때 픽셀화)
+        var old = JsonNode.Parse("{\"size\":15,\"rows\":7,\"threshold\":0.47,\"invert\":true,\"cells\":\"AAAA\"}")!.AsObject();
+        var o = PicrossOptions.FromJson(old);
+        Assert.Equal(15, o.Size);
+        Assert.Equal(0.45f, o.Threshold);
+        Assert.True(o.Invert);
+        Assert.Equal(new GridSize(15, 9), o.Grid(2520, 1440));
+        var json = o.ToJson();
+        Assert.False(json.ContainsKey("cells") || json.ContainsKey("rows"));
+        Assert.True(JsonNode.DeepEquals(json, PicrossOptions.FromJson(json).ToJson()));
+        Assert.Equal(25, PicrossOptions.FromJson(new JsonObject { ["size"] = 40, ["threshold"] = 2 }).Size);
+        Assert.Equal(0.95f, PicrossOptions.FromJson(new JsonObject { ["threshold"] = 2 }).Threshold);
+        Assert.Equal(new PicrossOptions(), PicrossOptions.FromJson(new JsonObject()));
+    }
+
+    [Fact]
+    public void Options_Solution_FromLuminance()
+    {
+        float[] lum = [0.1f, 0.6f, 0.4f];
+        Assert.Equal([true, false, true], new PicrossOptions(Threshold: 0.5f).Solution(lum));
+        Assert.Equal([false, true, false], new PicrossOptions(Threshold: 0.5f, Invert: true).Solution(lum));
+        Assert.Equal([true, false, false], new PicrossOptions(Threshold: 0.3f).Solution(lum));
+    }
+
+    [Fact]
+    public void Restore_OtherGrid_Rejected()
+    {
+        var g = new PicrossGame(new GridSize(3, 2), Parse("#.#", "..."));
+        Assert.Null(PicrossGame.FromJson(g.ToJson(), new GridSize(2, 3), Parse("#.", "#.", "..")));
+        Assert.NotNull(PicrossGame.FromJson(g.ToJson(), new GridSize(3, 2), Parse("#.#", "...")));
+        // 예전 상태 (격자 없음): 칸 수만 맞으면 복원
+        Assert.NotNull(PicrossGame.FromJson(new JsonObject { ["marks"] = "000000", ["moves"] = 0 }, new GridSize(3, 2), Parse("#.#", "...")));
     }
 }

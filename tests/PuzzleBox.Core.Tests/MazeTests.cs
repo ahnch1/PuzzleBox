@@ -52,6 +52,27 @@ public class MazeTests
     }
 
     [Fact]
+    public void Options_ShapeFromImage_NotStored()
+    {
+        var shape = new bool[20 * 20];
+        for (int i = 0; i < shape.Length; i++) shape[i] = i % 20 < 10;
+        var o = new MazeOptions(SilhouetteShape: true);
+        Assert.Same(shape, o.ActiveCells(shape));
+        Assert.Null((o with { SilhouetteShape = false }).ActiveCells(shape));
+        Assert.Null(o.ActiveCells(new bool[20 * 20]));        // 모양을 못 찾으면 전체
+        Assert.Null(o.ActiveCells(new bool[10]));             // 칸 수가 다르면 전체
+        var g = new MazeGame(o, 5, shape);
+        Assert.False(g.Grid.IsActive(15));
+
+        // 예전 파일의 mask는 무시하고, 범위를 맞추며, 다시 쓸 때 남지 않음
+        var old = new System.Text.Json.Nodes.JsonObject { ["columns"] = 99, ["rows"] = 25, ["silhouetteShape"] = true, ["mask"] = "AAAA", ["trailRadius"] = 9 };
+        var read = MazeOptions.FromJson(old);
+        Assert.Equal((60, 25, true, 5), (read.Columns, read.Rows, read.SilhouetteShape, read.TrailRadius));
+        Assert.False(read.ToJson().ContainsKey("mask"));
+        Assert.True(System.Text.Json.Nodes.JsonNode.DeepEquals(read.ToJson(), MazeOptions.FromJson(read.ToJson()).ToJson()));
+    }
+
+    [Fact]
     public void Drag_FollowsPassages_BacktrackErases_SolvesAtGoal()
     {
         var o = new MazeOptions();
@@ -65,8 +86,9 @@ public class MazeTests
         game.EndStroke();
         Assert.Equal(1, game.Moves);
 
-        var back = MazeGame.FromJson(game.ToJson(), o)!;
+        var back = MazeGame.FromJson(game.ToJson(), o, 3)!;
         Assert.Equal(game.Path, back.Path);
+        Assert.Null(MazeGame.FromJson(game.ToJson(), o, 4));   // 다른 시드의 상태는 거부
 
         game.BeginStroke(game.End);
         foreach (int c in sol.Skip(3)) game.DragTo(c);

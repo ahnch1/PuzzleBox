@@ -68,8 +68,43 @@ public class MinesweeperTests
     public void Placement_InShape_KeepsMinesInside()
     {
         var shape = Enumerable.Range(0, 100).Select(i => i % 10 >= 5).ToArray();   // 오른쪽 반
-        var o = new MinesweeperOptions(10, 10, 12, NoGuess: false, Placement: MinePlacement.InShape, Mask: CellMask.Encode(shape));
-        var f = MineField.Generate(o, 3, 0);
+        var o = new MinesweeperOptions(10, 10, 12, NoGuess: false, Placement: MinePlacement.InShape);
+        var f = MineField.Generate(o, 3, 0, shape);
         for (int i = 0; i < 100; i++) if (f.Mines[i]) Assert.True(shape[i]);
+        var outside = MineField.Generate(o with { Placement = MinePlacement.OutsideShape }, 3, 0, shape);
+        for (int i = 0; i < 100; i++) if (outside.Mines[i]) Assert.False(shape[i]);
+        // 같은 시드 · 첫 칸 · 모양이면 같은 배치 (게임 복원도 같은 모양으로)
+        var g = new MinesweeperGame(o, 3, shape);
+        g.Open(0);
+        var back = MinesweeperGame.FromJson(g.ToJson(), o, shape)!;
+        Assert.Equal(g.Field!.Mines, back.Field!.Mines);
+    }
+
+    [Fact]
+    public void Options_IgnoreOldMask_AndClamp()
+    {
+        var old = System.Text.Json.Nodes.JsonNode.Parse("""
+            {"columns":40,"rows":5,"mines":9999,"lives":0,"noGuess":false,"placement":"inShape","mask":"AAAA"}
+            """)!.AsObject();
+        var o = MinesweeperOptions.FromJson(old);
+        Assert.Equal(new MinesweeperOptions(30, 10, MinesweeperOptions.MaxMines(30, 10), 1, false, MinePlacement.InShape), o);
+        var json = o.ToJson();
+        Assert.False(json.ContainsKey("mask"));
+        Assert.Equal(o, MinesweeperOptions.FromJson(json));
+        Assert.Null(o.AllowedCells(null));                         // 모양이 없으면 전체 칸
+        Assert.Null(o.AllowedCells(new bool[10]));                 // 칸 수가 다르면 전체 칸
+    }
+
+    [Fact]
+    public void Restore_RejectsOtherSettings()
+    {
+        var o = new MinesweeperOptions(10, 20, 15, NoGuess: false);
+        var g = new MinesweeperGame(o, 5);
+        g.Open(0);
+        var state = g.ToJson();
+        Assert.NotNull(MinesweeperGame.FromJson(state, o));
+        Assert.Null(MinesweeperGame.FromJson(state, o with { Columns = 20, Rows = 10 }));   // 칸 수는 같지만 모양이 다름
+        Assert.Null(MinesweeperGame.FromJson(state, o with { Mines = 20 }));
+        Assert.Null(MinesweeperGame.FromJson(state, o with { Rows = 10 }));
     }
 }

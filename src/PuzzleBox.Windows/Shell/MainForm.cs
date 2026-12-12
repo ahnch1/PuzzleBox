@@ -29,7 +29,7 @@ public sealed partial class MainForm : Form
     public MainForm(IReadOnlyList<IPuzzleModule> modules)
     {
         _modules = modules;
-        Text = AppInfo.Title;
+        AppBranding.Apply(this);   // 아이콘 · "PuzzleBox v버전"
         Font = Theme.UiFont;
         MinimumSize = new Size(1000, 700);
         Size = new Size(1280, 860);
@@ -39,6 +39,7 @@ public sealed partial class MainForm : Form
         foreach (var m in modules)
         {
             var page = m.CreatePage();
+            page.SaveRequested += SavePuzzleSettings;
             page.View.Visible = false;
             page.View.Dock = DockStyle.Fill;
             _host.Controls.Add(page.View);
