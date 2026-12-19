@@ -52,8 +52,9 @@ public sealed partial class MainForm : Form
 
         _fileMenu.DropDownItems.AddRange(new ToolStripItem[]
         {
-            new ToolStripMenuItem("새 퍼즐 만들기(&N)…", null, (_, _) => OpenEditor(null), Keys.Control | Keys.N),
+            new ToolStripMenuItem("이미지로 플레이(&I)…", null, (_, _) => PlayImageDialog(), Keys.Control | Keys.I),
             new ToolStripMenuItem("퍼즐 열기(&O)…", null, (_, _) => OpenPuzzleDialog(), Keys.Control | Keys.O),
+            new ToolStripMenuItem("새 퍼즐 만들기(&N)…", null, (_, _) => OpenEditor(null), Keys.Control | Keys.N),
             new ToolStripMenuItem("지금 퍼즐 수정(&E)…", null, (_, _) => EditCurrent(), Keys.Control | Keys.E),
             new ToolStripSeparator(),
             new ToolStripMenuItem("퍼즐 폴더 열기", null, (_, _) => OpenFolder(AppPaths.PuzzleDir)),
@@ -82,7 +83,7 @@ public sealed partial class MainForm : Form
         _autosave.Tick += (_, _) => SaveAllProgress();
         _autosave.Start();
         DragEnter += (_, e) => e.Effect = DroppedFiles(e).Length > 0 ? DragDropEffects.Copy : DragDropEffects.None;
-        DragDrop += (_, e) => { if (DroppedFiles(e).FirstOrDefault() is { } f) OpenPuzzleFile(f); };
+        DragDrop += (_, e) => { if (DroppedFiles(e).FirstOrDefault() is { } f) BeginInvoke(() => OpenAnyFile(f)); };   // 끌기가 끝난 뒤 설정 창
         if (_pages.Count > 0) _nav.Selected = 0;
         else RebuildMenu();
     }
@@ -135,9 +136,9 @@ public sealed partial class MainForm : Form
         _pages[index].OpenPuzzle(doc, AppPaths.LoadProgress(doc.Id, _modules[index].Mode.Id));
     }
 
-    static void SaveProgress(IPuzzlePage page)
+    void SaveProgress(IPuzzlePage page)
     {
-        if (page.CaptureProgress() is not { } p) return;
+        if (page.CaptureProgress() is not { } p || _unsaved.Contains(p.PuzzleId)) return;
         try { ProgressFile.Save(AppPaths.ProgressPath(p.PuzzleId, p.ModeId), p); }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }   // 다음 자동 저장 때 다시 시도
     }

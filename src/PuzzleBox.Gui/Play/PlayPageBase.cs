@@ -40,7 +40,7 @@ public abstract partial class PlayPageBase : UserControl, IPuzzlePage
     {
         Dock = DockStyle.Fill;
         BackColor = Theme.Surface;
-        _emptyText = emptyText + "\n\n파일 › 새 퍼즐 만들기 (Ctrl+N) 또는 퍼즐 열기 (Ctrl+O)";
+        _emptyText = emptyText + "\n\n파일 › 이미지로 플레이 (Ctrl+I) · 퍼즐 열기 (Ctrl+O) · 새 퍼즐 만들기 (Ctrl+N)\n이미지나 퍼즐 파일을 창에 끌어 놓아도 됩니다";
         _empty.Text = _emptyText;
         _view = playView;
         _view.Dock = DockStyle.Fill;

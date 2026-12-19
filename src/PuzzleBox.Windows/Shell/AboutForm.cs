@@ -56,8 +56,10 @@ public sealed class AboutForm : Form
         foreach (var m in modules) sb.AppendLine($"  · {m.Mode.DisplayName}: {m.Mode.Description}");
         sb.AppendLine();
         sb.AppendLine("■ 사용 방법");
-        sb.AppendLine("  · 파일 › 새 퍼즐 만들기 (Ctrl+N): 이미지를 불러와 크기 · 맞춤 방식 · 종류별 설정을 정하고 저장합니다.");
+        sb.AppendLine("  · 파일 › 이미지로 플레이 (Ctrl+I) 또는 이미지를 창에 끌어 놓기: 크기 · 맞춤 방식 · 종류 · 설정을 고르고 바로 플레이합니다.");
+        sb.AppendLine("    퍼즐 파일로 저장하지 않으면 진행은 남지 않습니다 (설정 창의 '퍼즐 파일로도 저장').");
         sb.AppendLine("  · 파일 › 퍼즐 열기 (Ctrl+O) 또는 퍼즐 파일을 창에 끌어 놓기: 지금 화면의 종류로 플레이합니다.");
+        sb.AppendLine("  · 파일 › 새 퍼즐 만들기 (Ctrl+N): 답안 이미지 · 실루엣까지 정해 퍼즐 파일로 저장합니다.");
         sb.AppendLine("  · 왼쪽 막대에서 종류를 바꾸면 같은 퍼즐을 그 종류로 플레이합니다.");
         sb.AppendLine("  · 화면 맨 위 설정 줄에서 크기 등을 바꾸고 '새 퍼즐'을 누르면 새 판이 만들어집니다.");
         sb.AppendLine("    퍼즐 파일의 설정과 다르면 파일에도 저장할지 묻습니다.");

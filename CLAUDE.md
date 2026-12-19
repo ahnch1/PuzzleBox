@@ -15,6 +15,7 @@
   - 도움말 › PuzzleBox 정보 (AboutForm): 버전 · 빌드 날짜(csproj AssemblyMetadata BuildDate) · 게임 설명
   - exe 옆 puzzles\ (만든 퍼즐 .pzbx), saves\ (진행 .pzsave, 30초·비활성화·종료 때 자동 저장)
   - 퍼즐 파일 하나를 모든 종류로 플레이: 파일을 열면 지금 화면의 종류로, 탐색 막대에서 종류를 바꾸면 같은 퍼즐이 그 종류로 열림
+  - 퍼즐 시작 두 가지: 퍼즐 파일 열기(Ctrl+O) / 이미지로 플레이(Ctrl+I, Gui/Editor/QuickPlayForm: 자르기 · 크기 · 맞춤 · 종류 · 종류별 설정 · 답안(선택) → 바로 플레이, '퍼즐 파일로도 저장' 선택). 끌어 놓기도 둘 다. 저장 안 한 퍼즐(MainForm._unsaved)은 진행 파일을 남기지 않고, 설정 저장 요청 때 파일로 저장할지 물음
 - 퍼즐 종류별 한 쌍: PuzzleBox.<종류>.Core (규칙·생성·판정) + PuzzleBox.<종류>.Gui (화면)
   - Rotation, Sliding, Jigsaw, Nonogram, LinkPix, HiddenObject, SpotDiff, Minesweeper, Territory, Maze, Coloring
   - Coloring(컬러링): 도안(이미지 · zip 도안집 · 퍼즐 파일)을 채우기(LineArt: 선으로 막힌 영역) · 브러시(MyNote 브러시를 System.Drawing으로: Brushes/BrushCatalog · StrokeSampler는 Core, BrushPainter · BrushTexture는 Gui)로 칠함. 진행 파일엔 칠한 기록만 (열 때 다시 그림). 화면이 직접 연 도안은 IPuzzlePage.PlayRequested로 셸에 넘김 (Id: 파일 경로 · zip 항목으로 고정)
