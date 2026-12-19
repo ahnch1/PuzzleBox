@@ -210,4 +210,32 @@ public class LinkPixTests
         bad["links"] = new System.Text.Json.Nodes.JsonArray(new System.Text.Json.Nodes.JsonArray(0, 3, 4));
         Assert.NotNull(LinkPixGame.FromJson(bad, gap));
     }
+
+    [Fact]
+    public void Game_IsCorrect_ComparesWithAnswerPath()
+    {
+        // 2×2 한 색, 정답: 위 [0,1] · 아래 [2,3]
+        var p = new LinkPixPuzzle(new GridSize(2, 2), Colors("00", "00"), [[0, 1], [2, 3]]);
+        var g = new LinkPixGame(p);
+        Assert.True(g.IsCorrect([0, 1]));
+        Assert.True(g.IsCorrect([1, 0]));   // 방향 무관
+        Assert.False(g.IsCorrect([0, 2]));  // 숫자는 맞아도 정답 경로가 아님
+    }
+
+    [Fact]
+    public void Game_LinkAllOnes_OneUndoStep()
+    {
+        // 1 · 1 · 2(두 칸)
+        var p = new LinkPixPuzzle(new GridSize(4, 1), Colors("0000"), [[0], [1], [2, 3]]);
+        var g = new LinkPixGame(p);
+        Assert.True(g.HasOpenOnes);
+        Assert.Equal(2, g.LinkAllOnes());
+        Assert.False(g.HasOpenOnes);
+        Assert.Equal(0, g.LinkAllOnes());
+        Assert.Equal(1, g.Moves);
+        Assert.True(g.OwnerOf(0) >= 0 && g.OwnerOf(1) >= 0);
+        Assert.True(g.Undo());
+        Assert.True(g.OwnerOf(0) < 0 && g.OwnerOf(1) < 0);
+        Assert.True(g.HasOpenOnes);
+    }
 }

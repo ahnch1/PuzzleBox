@@ -6,7 +6,7 @@
 
 - PuzzleBox.Core (net8.0): 공용 엔진, UI 무관. Imaging/BlockQuantizer(블럭 퍼즐용 색 양자화: 영역 평균 축소 → 양방향 필터 → 대비·채도 → K-평균, 디더링 없음. _incoming/block_puzzle_stage_pre_extraction_guide.md), IPuzzleMode, 퍼즐/진행 모델, 격자, SeededRandom, 암호화 저장(.pzbx), 진행 파일(.pzsave)
 - PuzzleBox.Gui (net8.0-windows, WinForms): 공용 화면 계약(IPuzzleModule, IPuzzlePage), 테마, 공용 부품
-  - Play/: PlayPageBase(공용 플레이 화면), ZoomPanView(확대·이동), PlaySettingsBar(화면 맨 위 판 설정 줄 + 새 퍼즐 버튼), ImageStyleControls(그림 방식 원본/양자화 고르기)
+  - Play/: PlayPageBase(공용 플레이 화면), ZoomPanView(확대·이동), ZoomFrame + ZoomBar(모든 판 확대·축소: 판 오른쪽 위 －/배율/＋/맞춤/비율 고정, 보기 메뉴 Ctrl++ · Ctrl+- · Ctrl+0. 판 안에 IZoomView가 있으면 그 확대를, 없으면 판을 키워 스크롤), PlaySettingsBar(화면 맨 위 판 설정 줄 + 새 퍼즐 버튼), ImageStyleControls(그림 방식 원본/양자화 고르기)
   - Board/: TileBoardView(격자 타일 판), BoardPageBase(격자 퍼즐 화면, PlayPageBase 상속)
   - Editor/: PuzzleEditorForm(기본 에디터), ModeOptionsEditor(종류별 설정 화면. 설정이 없는 종류는 CreateOptionsEditor가 null)
   - Imaging/: BlockImaging(양자화 ↔ Bitmap: Core.Imaging.BlockQuantizer 호출, 블럭 그림 그리기), ImageTools(자르기·고정 크기·썸네일, 맞춤 방식 ImageFit: 채우기·전체 보이기·늘이기), TileSimilarity(똑같아 보이는 타일)

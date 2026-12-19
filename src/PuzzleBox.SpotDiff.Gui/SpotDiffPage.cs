@@ -77,7 +77,6 @@ public sealed class SpotDiffPage : PlayPageBase
     protected override IEnumerable<ToolStripItem> GameMenuItems()
     {
         yield return new ToolStripMenuItem("힌트(&H)", null, (_, _) => ShowHint(), Keys.Control | Keys.H);
-        yield return new ToolStripMenuItem("전체 보기(&F)", null, (_, _) => _a.ResetView(), Keys.Control | Keys.D0);
     }
 
     protected override string? Unplayable(PuzzleDocument puzzle) => puzzle.HasAnswer ? null :

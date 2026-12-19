@@ -62,11 +62,6 @@ public sealed class MinesweeperPage : PlayPageBase
         };
     }
 
-    protected override IEnumerable<ToolStripItem> GameMenuItems()
-    {
-        yield return new ToolStripMenuItem("전체 보기(&F)", null, (_, _) => _view.ResetView(), Keys.Control | Keys.D0);
-    }
-
     static Label Caption(string text) => new() { Text = text, AutoSize = true, Margin = new Padding(6, 7, 2, 0) };
 
     void ClampMines() => _mines.Maximum = MinesweeperOptions.MaxMines(PlaySettingsBar.Value(_cols), PlaySettingsBar.Value(_rows));

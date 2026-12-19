@@ -12,7 +12,8 @@ public sealed class LinkPixGame
 {
     readonly List<int[]> _links = new();
     readonly int[] _owner;
-    readonly Stack<(bool Added, int[] Path)> _undo = new();
+    readonly int[] _answer;   // 칸 → 정답 경로 번호 (빈 칸 -1)
+    readonly Stack<(bool Added, int[][] Paths)> _undo = new();   // 한 번에 여러 연결 (1 모두 잇기)
 
     public LinkPixPuzzle Puzzle { get; }
     public int Moves { get; private set; }
@@ -22,6 +23,31 @@ public sealed class LinkPixGame
     {
         Puzzle = puzzle;
         _owner = Enumerable.Repeat(-1, puzzle.Grid.Count).ToArray();
+        _answer = Enumerable.Repeat(-1, puzzle.Grid.Count).ToArray();
+        for (int i = 0; i < puzzle.Paths.Count; i++) foreach (int c in puzzle.Paths[i]) _answer[c] = i;
+    }
+
+    /// <summary>연결이 정답 경로와 같은 칸들인지 (방향 무관)</summary>
+    public bool IsCorrect(IReadOnlyList<int> link)
+    {
+        if (link.Count == 0) return false;
+        int p = _answer[link[0]];
+        return p >= 0 && Puzzle.Paths[p].Length == link.Count && link.All(c => _answer[c] == p);
+    }
+
+    /// <summary>아직 안 이은 1 칸이 있는지</summary>
+    public bool HasOpenOnes => Puzzle.Clues.Any(kv => kv.Value.Number == 1 && _owner[kv.Key] < 0);
+
+    /// <summary>안 이은 1 칸을 모두 이음 (실행 취소 한 번에 되돌림). 이은 수</summary>
+    public int LinkAllOnes()
+    {
+        var ones = Puzzle.Clues.Where(kv => kv.Value.Number == 1 && _owner[kv.Key] < 0).Select(kv => new[] { kv.Key }).ToArray();
+        if (ones.Length == 0) return 0;
+        foreach (var path in ones) _links.Add(path);
+        Reindex();
+        _undo.Push((true, ones));
+        Moves++;
+        return ones.Length;
     }
 
     /// <summary>칸을 차지한 연결 번호 (없으면 -1)</summary>
@@ -53,7 +79,7 @@ public sealed class LinkPixGame
     {
         if (!IsComplete(path) || path.Any(c => _owner[c] >= 0 || Puzzle.IsEmpty(c))) return false;
         Add(path.ToArray());
-        _undo.Push((true, path.ToArray()));
+        _undo.Push((true, [path.ToArray()]));
         Moves++;
         return true;
     }
@@ -65,7 +91,7 @@ public sealed class LinkPixGame
         if (i < 0) return false;
         var path = _links[i];
         Remove(i);
-        _undo.Push((false, path));
+        _undo.Push((false, [path]));
         Moves++;
         return true;
     }
@@ -82,8 +108,10 @@ public sealed class LinkPixGame
     public bool Undo()
     {
         if (!_undo.TryPop(out var op)) return false;
-        if (op.Added) Remove(_links.FindIndex(l => l.SequenceEqual(op.Path)));
-        else Add(op.Path);
+        foreach (var path in op.Paths)
+            if (op.Added) _links.RemoveAt(_links.FindIndex(l => l.SequenceEqual(path)));
+            else _links.Add(path);
+        Reindex();
         Moves++;
         return true;
     }

@@ -4,11 +4,11 @@ namespace PuzzleBox.Gui.Play;
 
 /// <summary>
 /// 확대 · 이동 그림 보기 (숨은그림 · 틀린그림 공용, 기획서 3.6 확대 · 이동).
-///   휠: 커서 위치 기준 확대 · 축소, 끌기: 이동, 클릭(탭): ImageClicked(이미지 좌표)
+///   휠: 커서 위치 기준 확대 · 축소 (ZoomLocked면 안 함), 끌기: 이동, 클릭(탭): ImageClicked(이미지 좌표)
 ///   PaintOverlay: 그림 위에 표시 (찾은 곳 동그라미 등) — ToScreen 또는 ImageTransform으로 좌표 변환
 ///   StrokeStart가 true를 돌려준 끌기는 이동 대신 그리기 (미로 경로): StrokeMove · StrokeEnd
 /// </summary>
-public sealed class ZoomPanView : Control
+public sealed class ZoomPanView : Control, IZoomView
 {
     Bitmap? _image;
     double _zoom = 1, _fit = 1;
@@ -49,6 +49,10 @@ public sealed class ZoomPanView : Control
     /// <summary>이미지 1px이 화면 몇 px인지</summary>
     public float ViewScale => (float)(_fit * _zoom);
     public double MaxZoom { get; set; } = 8;
+    public double Zoom => _zoom;
+    /// <summary>비율 고정: 휠로 확대하지 않음 (힌트로 옮길 때도 확대는 그대로)</summary>
+    public bool ZoomLocked { get; set; }
+    event Action? IZoomView.ZoomChanged { add => ViewChanged += value; remove => ViewChanged -= value; }
 
     public void ResetView()
     {
@@ -75,7 +79,7 @@ public sealed class ZoomPanView : Control
     /// <summary>이미지 좌표 (x, y)가 화면 가운데 오도록 (힌트)</summary>
     public void CenterOn(double x, double y, double zoom)
     {
-        _zoom = Math.Clamp(zoom, 1, MaxZoom);
+        if (!ZoomLocked) _zoom = Math.Clamp(zoom, 1, MaxZoom);
         _offset = new PointF((float)(Width / 2.0 - x * ViewScale), (float)(Height / 2.0 - y * ViewScale));
         Clamp();
         Invalidate();
@@ -133,10 +137,17 @@ public sealed class ZoomPanView : Control
     protected override void OnMouseWheel(MouseEventArgs e)
     {
         base.OnMouseWheel(e);
+        if (_image == null || ZoomLocked) return;
+        ZoomAt(_zoom * (e.Delta > 0 ? 1.2 : 1 / 1.2), e.Location);
+    }
+
+    public void ZoomAt(double zoom, Point? anchor)
+    {
         if (_image == null) return;
-        var before = ToImage(e.Location);
-        _zoom = Math.Clamp(_zoom * (e.Delta > 0 ? 1.2 : 1 / 1.2), 1, MaxZoom);
-        _offset = new PointF((float)(e.X - before.X * ViewScale), (float)(e.Y - before.Y * ViewScale));
+        var at = anchor ?? new Point(Width / 2, Height / 2);
+        var before = ToImage(at);
+        _zoom = Math.Clamp(zoom, 1, MaxZoom);
+        _offset = new PointF((float)(at.X - before.X * ViewScale), (float)(at.Y - before.Y * ViewScale));
         Clamp();
         Invalidate();
         ViewChanged?.Invoke();

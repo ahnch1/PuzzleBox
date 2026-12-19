@@ -43,11 +43,10 @@ public abstract partial class PlayPageBase : UserControl, IPuzzlePage
         _emptyText = emptyText + "\n\n파일 › 이미지로 플레이 (Ctrl+I) · 퍼즐 열기 (Ctrl+O) · 새 퍼즐 만들기 (Ctrl+N)\n이미지나 퍼즐 파일을 창에 끌어 놓아도 됩니다";
         _empty.Text = _emptyText;
         _view = playView;
-        _view.Dock = DockStyle.Fill;
-        _view.Visible = false;
-        Controls.Add(_view);
+        Controls.Add(CreateZoomFrame());   // 판은 확대 틀 안에 (PlayPageBase.Zoom)
         Controls.Add(_empty);
         Controls.Add(_status);
+        AddZoomBar();
         _clock.Tick += (_, _) => Tick();
 
         _miUndo = new ToolStripMenuItem("실행 취소(&U)", null, (_, _) => { if (Playing && !_completed && UndoMove()) AfterMove(); }, Keys.Control | Keys.Z);
@@ -56,7 +55,7 @@ public abstract partial class PlayPageBase : UserControl, IPuzzlePage
 
     /// <summary>게임 메뉴에 더할 항목 (힌트 등)</summary>
     protected virtual IEnumerable<ToolStripItem> GameMenuItems() => [];
-    /// <summary>보기 메뉴 항목 (없으면 보기 메뉴 없음)</summary>
+    /// <summary>보기 메뉴 항목 (확대 · 축소 항목 위에)</summary>
     protected virtual IEnumerable<ToolStripItem> ViewMenuItems() => [];
     /// <summary>'새로 섞기'를 쓰는 종류인지 (숨은그림처럼 섞을 것이 없으면 false)</summary>
     protected virtual bool CanReshuffle => true;
@@ -73,10 +72,10 @@ public abstract partial class PlayPageBase : UserControl, IPuzzlePage
             game.DropDownItems.Add(new ToolStripMenuItem("새로 섞기(&S)", null, (_, _) => Restart(newShuffle: true), Keys.Control | Keys.Shift | Keys.R));
         var extra = GameMenuItems().ToArray();
         if (extra.Length > 0) { game.DropDownItems.Add(new ToolStripSeparator()); game.DropDownItems.AddRange(extra); }
-        var viewItems = ViewMenuItems().ToArray();
-        if (viewItems.Length == 0) return [game];
         var view = new ToolStripMenuItem("보기(&V)");
-        view.DropDownItems.AddRange(viewItems);
+        var viewItems = ViewMenuItems().ToArray();
+        if (viewItems.Length > 0) { view.DropDownItems.AddRange(viewItems); view.DropDownItems.Add(new ToolStripSeparator()); }
+        view.DropDownItems.AddRange(ZoomMenuItems().ToArray());
         return [game, view];
     }
 
@@ -134,7 +133,7 @@ public abstract partial class PlayPageBase : UserControl, IPuzzlePage
         {   // 퍼즐은 열어 두되 (에디터에서 고칠 수 있게) 판은 보이지 않음
             Puzzle = puzzle;
             _completed = false;
-            _view.Visible = false;
+            _frame.Visible = false;
             _empty.Text = $"{puzzle.Title}\n\n{_unplayable}";
             _empty.Visible = true;
             ShowSettings(NormalizeSettings(Options(puzzle)));   // 설정 줄은 파일 값으로
@@ -171,7 +170,8 @@ public abstract partial class PlayPageBase : UserControl, IPuzzlePage
         _elapsed = resumed ? progress!.Elapsed : TimeSpan.Zero;
         _completed = false;
         _empty.Visible = false;
-        _view.Visible = true;
+        _frame.Visible = true;
+        _frame.ResetZoom();
         _clock.Start();
         AfterMove();
         _view.Focus();

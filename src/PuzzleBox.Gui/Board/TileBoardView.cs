@@ -220,7 +220,7 @@ public sealed class TileBoardView : Control
     {
         base.OnMouseDown(e);
         Focus();
-        if (_completed) return;
+        if (_completed || e.Button == MouseButtons.Middle) return;   // 가운데: 화면 이동 (ZoomFrame)
         _down = HitTest(e.Location);
         _downPt = _dragPt = e.Location;
         _dragging = false;

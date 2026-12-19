@@ -1,10 +1,12 @@
 using System.Drawing.Drawing2D;
+using PuzzleBox.Gui.Imaging;
 
 namespace PuzzleBox.LinkPix.Gui;
 
 /// <summary>
 /// Link-a-Pix 판: 숫자 칸(색 숫자)에서 끌어 경로를 그림, 되돌아가면 지워짐, 맞는 끝에서 놓으면 연결.
 /// 1은 누르기만. 이어진 칸을 누르면 그 연결을 지움. 빈 배경 칸(블럭 아님)은 비워 두고 지나갈 수 없음.
+/// 정답 경로와 같은 연결은 그 칸들을 원래 그림(답안, 없으면 원본)으로 보여 줌.
 /// 완성하면 픽셀 그림 → 답안 이미지 (빈 칸 자리까지 그림 전체가 서서히 나타남)
 /// </summary>
 public sealed class LinkPixView : Control
@@ -12,6 +14,7 @@ public sealed class LinkPixView : Control
     LinkPixGame? _game;
     Color[] _palette = [];
     Bitmap? _final;
+    Bitmap? _photo;   // _final을 판 크기로 줄인 것 (맞은 연결 칸에 잘라 그림)
     float _cell = 20, _done;
     PointF _origin;
     readonly List<int> _stroke = new();
@@ -41,6 +44,22 @@ public sealed class LinkPixView : Control
         var g = _game.Puzzle.Grid;
         _cell = Math.Max(8, Math.Min((Width - 24f) / g.Columns, (Height - 24f) / g.Rows));
         _origin = new PointF((Width - _cell * g.Columns) / 2, (Height - _cell * g.Rows) / 2);
+        _photo?.Dispose();
+        _photo = null;   // 다음 그리기 때 판 크기로 다시
+    }
+
+    Bitmap? Photo(RectangleF area)
+    {
+        if (_final == null || area.Width < 1 || area.Height < 1) return null;
+        int w = (int)Math.Ceiling(area.Width), h = (int)Math.Ceiling(area.Height);
+        if (_photo == null || _photo.Width != w || _photo.Height != h) { _photo?.Dispose(); _photo = ImageTools.Scale(_final, w, h); }
+        return _photo;
+    }
+
+    protected override void Dispose(bool disposing)
+    {
+        if (disposing) _photo?.Dispose();
+        base.Dispose(disposing);
     }
 
     protected override void OnResize(EventArgs e) { base.OnResize(e); LayoutBoard(); }
@@ -71,15 +90,19 @@ public sealed class LinkPixView : Control
         var grid = _game.Puzzle.Grid;
         var area = new RectangleF(_origin.X, _origin.Y, grid.Columns * _cell, grid.Rows * _cell);
         DrawBoard(g, area);
+        var correct = _game.Links.Select(l => _game.IsCorrect(l)).ToArray();
         for (int i = 0; i < _game.Links.Count; i++)
         {
+            if (correct[i]) continue;
             var link = _game.Links[i];
             using var fill = new SolidBrush(_palette[_game.Puzzle.Colors[link[0]]]);
             foreach (int c in link) g.FillRectangle(fill, CellRect(c));
         }
         DrawGridLines(g, area);
+        DrawCorrect(g, area, correct);
         g.SmoothingMode = SmoothingMode.AntiAlias;
-        foreach (var link in _game.Links) DrawPath(g, link, Color.FromArgb(90, Ink(_palette[_game.Puzzle.Colors[link[0]]])), _cell * 0.14f);
+        for (int i = 0; i < _game.Links.Count; i++)
+            if (!correct[i]) DrawPath(g, _game.Links[i], Color.FromArgb(90, Ink(_palette[_game.Puzzle.Colors[_game.Links[i][0]]])), _cell * 0.14f);
         if (_stroke.Count > 0)
         {
             var color = _palette[_game.Puzzle.Clues[_stroke[0]].Color];
@@ -105,6 +128,19 @@ public sealed class LinkPixView : Control
             g.InterpolationMode = InterpolationMode.HighQualityBilinear;
             g.DrawImage(_final, Rectangle.Round(area), 0, 0, _final.Width, _final.Height, GraphicsUnit.Pixel, attr);
         }
+    }
+
+    /// <summary>맞은 연결: 그 칸들에 원래 그림 (칸 선 없이)</summary>
+    void DrawCorrect(Graphics g, RectangleF area, bool[] correct)
+    {
+        if (!correct.Contains(true) || Photo(area) is not { } photo) return;
+        using var cells = new GraphicsPath(FillMode.Winding);
+        for (int i = 0; i < correct.Length; i++)
+            if (correct[i]) foreach (int c in _game!.Links[i]) cells.AddRectangle(CellRect(c));
+        var state = g.Save();
+        g.SetClip(cells);
+        g.DrawImageUnscaled(photo, (int)Math.Floor(area.X), (int)Math.Floor(area.Y));
+        g.Restore(state);
     }
 
     /// <summary>판 바탕: 블럭 칸은 흰색, 빈 배경 칸(블럭 아님)은 둘레와 같은 색으로 비워 둠</summary>

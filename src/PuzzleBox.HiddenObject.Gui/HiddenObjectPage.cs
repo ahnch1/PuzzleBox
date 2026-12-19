@@ -94,7 +94,6 @@ public sealed class HiddenObjectPage : PlayPageBase
     protected override IEnumerable<ToolStripItem> GameMenuItems()
     {
         yield return new ToolStripMenuItem("힌트(&H)", null, (_, _) => ShowHint(), Keys.Control | Keys.H);
-        yield return new ToolStripMenuItem("전체 보기(&F)", null, (_, _) => _view.ResetView(), Keys.Control | Keys.D0);
     }
 
     protected override string? Unplayable(PuzzleDocument puzzle) =>

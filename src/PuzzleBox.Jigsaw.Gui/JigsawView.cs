@@ -1,11 +1,12 @@
 using System.Drawing.Drawing2D;
+using PuzzleBox.Gui.Play;
 
 namespace PuzzleBox.Jigsaw.Gui;
 
 /// <summary>
 /// 직소 탁자: 가운데 판(실루엣 안내) + 흩어진 조각. 왼쪽 끌기: 조각(묶음) 이동, 빈 곳 · 오른쪽 끌기: 화면 이동, 휠: 확대
 /// </summary>
-public sealed class JigsawView : Control
+public sealed class JigsawView : Control, IZoomView
 {
     JigsawGame? _game;
     JigsawPieces? _pieces;
@@ -19,6 +20,11 @@ public sealed class JigsawView : Control
 
     public event Action? PieceDropped;
     public bool Completed { get; set; }
+    public event Action? ZoomChanged;
+    public double Zoom => _zoom;
+    public double MaxZoom => 6;
+    /// <summary>비율 고정: 휠로 확대하지 않음</summary>
+    public bool ZoomLocked { get; set; }
 
     public JigsawView()
     {
@@ -41,6 +47,7 @@ public sealed class JigsawView : Control
         _scale = _fit;
         _offset = new PointF((float)(Width - _game.TableWidth * _scale) / 2, (float)(Height - _game.TableHeight * _scale) / 2);
         Invalidate();
+        ZoomChanged?.Invoke();
     }
 
     protected override void OnResize(EventArgs e) { base.OnResize(e); ResetView(); }
@@ -144,13 +151,21 @@ public sealed class JigsawView : Control
     protected override void OnMouseWheel(MouseEventArgs e)
     {
         base.OnMouseWheel(e);
+        if (_game == null || ZoomLocked) return;
+        ZoomAt(_zoom * (e.Delta > 0 ? 1.2 : 1 / 1.2), e.Location);
+    }
+
+    public void ZoomAt(double zoom, Point? anchor)
+    {
         if (_game == null) return;
-        var before = ToTable(e.Location);
-        _zoom = Math.Clamp(_zoom * (e.Delta > 0 ? 1.2f : 1 / 1.2f), 1, 6);
+        var at = anchor ?? new Point(Width / 2, Height / 2);
+        var before = ToTable(at);
+        _zoom = (float)Math.Clamp(zoom, 1, MaxZoom);
         _scale = _fit * _zoom;
-        _offset = new PointF(e.X - before.X * _scale, e.Y - before.Y * _scale);
+        _offset = new PointF(at.X - before.X * _scale, at.Y - before.Y * _scale);
         Clamp();
         Invalidate();
+        ZoomChanged?.Invoke();
     }
 
     /// <summary>탁자가 화면 밖으로 다 나가지 않게 (작으면 가운데)</summary>

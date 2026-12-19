@@ -7,6 +7,7 @@ namespace PuzzleBox.LinkPix.Gui;
 /// <summary>
 /// Link-a-Pix 화면 (기획서 3.5): 경로를 모두 이으면 픽셀 그림 완성 → 답안 이미지로 전환.
 /// 퍼즐(색 · 경로)은 그림(답안, 없으면 원본) + 설정 + 판 시드로 플레이할 때 만듦.
+/// 정답 경로와 같은 연결은 원래 그림으로 보임. '1 모두 잇기'(Ctrl+1): 안 이은 1 칸을 한 번에.
 /// 맨 위 설정 줄: 크기 · 색 수 · 최대 길이 · 방식 · 기준 밝기 · 반전 → '새 퍼즐'로 반영 (퍼즐 파일 설정과 다르면 저장할지 물어봄)
 /// </summary>
 public sealed class LinkPixPage : PlayPageBase
@@ -16,6 +17,7 @@ public sealed class LinkPixPage : PlayPageBase
     readonly System.Windows.Forms.Timer _fade = new() { Interval = 30 };
     readonly ComboBox _size, _colors, _maxLen, _method, _threshold;
     readonly CheckBox _invert;
+    readonly Button _ones;
     LinkPixBuilder.Result? _built;
     (string Settings, ulong Seed, Bitmap? Image) _builtKey;
     LinkPixGame? _game;
@@ -43,7 +45,22 @@ public sealed class LinkPixPage : PlayPageBase
         _invert.Enabled = false;   // '모두'면 반전은 의미 없음
         _threshold.SelectedIndexChanged += (_, _) => _invert.Enabled = PlaySettingsBar.Value(_threshold) < Steps;
         bar.AddButton("새 퍼즐", NewShuffle);
+        _ones = bar.AddButton("1 모두 잇기", LinkOnes);
+        _ones.Enabled = false;
         Controls.Add(bar);
+    }
+
+    protected override IEnumerable<ToolStripItem> GameMenuItems()
+    {
+        yield return new ToolStripMenuItem("1 모두 잇기(&1)", null, (_, _) => LinkOnes(), Keys.Control | Keys.D1);
+    }
+
+    /// <summary>안 이은 1 칸을 한 번에 (실행 취소 한 번에 되돌림)</summary>
+    void LinkOnes()
+    {
+        if (_game == null || IsCompleted || _game.LinkAllOnes() == 0) return;
+        AfterMove();
+        Activate();
     }
 
     LinkPixOptions Opts => LinkPixOptions.FromJson(Settings);
@@ -112,6 +129,7 @@ public sealed class LinkPixPage : PlayPageBase
     protected override void OnCompletedChanged(bool completed)
     {
         _view.Locked = completed;
+        _ones.Enabled = !completed && _game is { HasOpenOnes: true };
         if (completed) _fade.Start();
         else { _fade.Stop(); _view.Done = 0; }
     }
@@ -121,8 +139,14 @@ public sealed class LinkPixPage : PlayPageBase
     protected override bool Solved => _game?.IsSolved ?? false;
     protected override bool CanUndo => _game?.CanUndo ?? false;
     protected override bool UndoMove() { bool ok = _game?.Undo() ?? false; _view.Invalidate(); return ok; }
-    protected override string ProgressText => _game == null ? "" :
-        $"{_game.Puzzle.Grid.Columns}×{_game.Puzzle.Grid.Rows}   ·   블럭 {_game.Puzzle.BlockCount}칸   ·   이은 숫자 {_game.LinkedClues}/{_game.Puzzle.Clues.Count}";
+    protected override string ProgressText => ProgressLine();
+
+    string ProgressLine()
+    {
+        _ones.Enabled = _game != null && !IsCompleted && _game.HasOpenOnes;   // 상태가 바뀔 때마다 불림
+        return _game == null ? "" :
+            $"{_game.Puzzle.Grid.Columns}×{_game.Puzzle.Grid.Rows}   ·   블럭 {_game.Puzzle.BlockCount}칸   ·   이은 숫자 {_game.LinkedClues}/{_game.Puzzle.Clues.Count}";
+    }
 
     protected override void Dispose(bool disposing)
     {

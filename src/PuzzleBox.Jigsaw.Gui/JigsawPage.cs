@@ -32,11 +32,6 @@ public sealed class JigsawPage : PlayPageBase
         Controls.Add(bar);
     }
 
-    protected override IEnumerable<ToolStripItem> GameMenuItems()
-    {
-        yield return new ToolStripMenuItem("전체 보기(&F)", null, (_, _) => _view.ResetView(), Keys.Control | Keys.D0);
-    }
-
     JigsawOptions Opts => JigsawOptions.FromJson(Settings);
 
     protected override JsonObject NormalizeSettings(JsonObject raw) => JigsawOptions.FromJson(raw).ToJson();

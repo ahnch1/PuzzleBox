@@ -129,7 +129,7 @@ public sealed class NonogramView : Control
     {
         base.OnMouseDown(e);
         Focus();
-        if (_game == null || Locked) return;
+        if (_game == null || Locked || e.Button == MouseButtons.Middle) return;   // 가운데: 화면 이동 (ZoomFrame)
         int cell = CellAt(e.Location);
         if (cell < 0) return;
         _paint = e.Button == MouseButtons.Right

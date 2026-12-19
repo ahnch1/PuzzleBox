@@ -58,7 +58,6 @@ public sealed class MazePage : PlayPageBase
 
     protected override IEnumerable<ToolStripItem> GameMenuItems()
     {
-        yield return new ToolStripMenuItem("전체 보기(&F)", null, (_, _) => _view.ResetView(), Keys.Control | Keys.D0);
         yield return new ToolStripMenuItem("현재 위치로(&P)", null, (_, _) => FocusEnd(), Keys.Control | Keys.P);
     }
 
