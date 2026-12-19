@@ -62,6 +62,13 @@ public sealed class ZoomPanView : Control
         ViewChanged?.Invoke();
     }
 
+    /// <summary>같은 Image의 픽셀을 바꾼 뒤 (보기 위치는 그대로 두고 다시 그림)</summary>
+    public void RefreshImage()
+    {
+        _cache.Reset();
+        Invalidate();
+    }
+
     public PointF ToScreen(double x, double y) => new((float)(x * ViewScale + _offset.X), (float)(y * ViewScale + _offset.Y));
     public PointF ToImage(Point p) => new((p.X - _offset.X) / ViewScale, (p.Y - _offset.Y) / ViewScale);
 

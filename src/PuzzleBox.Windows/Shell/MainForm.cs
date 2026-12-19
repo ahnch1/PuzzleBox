@@ -41,6 +41,8 @@ public sealed partial class MainForm : Form
         {
             var page = m.CreatePage();
             page.SaveRequested += SavePuzzleSettings;
+            string modeId = m.Mode.Id;
+            page.PlayRequested += doc => Play(doc, modeId);
             page.View.Visible = false;
             page.View.Dock = DockStyle.Fill;
             _host.Controls.Add(page.View);

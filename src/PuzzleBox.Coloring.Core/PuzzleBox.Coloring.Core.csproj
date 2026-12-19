@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    컬러링 엔진 (UI 무관, net8.0)
+      ColoringMode       퍼즐 종류 정보 (IPuzzleMode)
+      ColoringOptions    퍼즐 파일에 저장하는 설정 (선 인식 기준 · 번짐)
+      LineArt            도안 선화 → 칠할 영역 (선으로 막힌 칸) 나누기
+      ColorPalette       팔레트 (추가 · 삭제 · 교체)
+      ColoringGame       칠한 기록 (채우기 · 붓질). 진행 파일에는 기록만 저장하고 열 때 다시 그림
+      ColoringBook       zip 도안집 (안의 이미지 목록 · 읽기)
+      Brushes/           브러시 종류 (MyNote 브러시에서 가져옴) · 획 표본점 계산
+    공용 기능(난수, 저장)은 PuzzleBox.Core를 쓰고, 다른 종류의 프로젝트는 참조하지 않는다.
+  -->
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <RootNamespace>PuzzleBox.Coloring</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="PuzzleBox.Core.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\PuzzleBox.Core\PuzzleBox.Core.csproj" />
+  </ItemGroup>
+</Project>

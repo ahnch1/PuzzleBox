@@ -47,6 +47,14 @@ public abstract partial class PlayPageBase
     }
 
     public event Action<PuzzleDocument>? SaveRequested;
+    public event Action<PuzzleDocument>? PlayRequested;
+
+    /// <summary>화면이 만든 퍼즐 열기: 셸이 저장된 진행을 찾아 OpenPuzzle (셸이 없으면 바로 새 판)</summary>
+    protected void RequestPlay(PuzzleDocument puzzle)
+    {
+        if (PlayRequested != null) PlayRequested(puzzle);
+        else OpenPuzzle(puzzle, null);
+    }
 
     /// <summary>새로 섞어 새 판 (설정 줄의 '새 퍼즐' 버튼)</summary>
     protected void NewShuffle()

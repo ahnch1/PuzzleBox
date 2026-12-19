@@ -16,7 +16,9 @@
   - exe 옆 puzzles\ (만든 퍼즐 .pzbx), saves\ (진행 .pzsave, 30초·비활성화·종료 때 자동 저장)
   - 퍼즐 파일 하나를 모든 종류로 플레이: 파일을 열면 지금 화면의 종류로, 탐색 막대에서 종류를 바꾸면 같은 퍼즐이 그 종류로 열림
 - 퍼즐 종류별 한 쌍: PuzzleBox.<종류>.Core (규칙·생성·판정) + PuzzleBox.<종류>.Gui (화면)
-  - Rotation, Sliding, Jigsaw, Nonogram, LinkPix, HiddenObject, SpotDiff, Minesweeper, Territory, Maze
+  - Rotation, Sliding, Jigsaw, Nonogram, LinkPix, HiddenObject, SpotDiff, Minesweeper, Territory, Maze, Coloring
+  - Coloring(컬러링): 도안(이미지 · zip 도안집 · 퍼즐 파일)을 채우기(LineArt: 선으로 막힌 영역) · 브러시(MyNote 브러시를 System.Drawing으로: Brushes/BrushCatalog · StrokeSampler는 Core, BrushPainter · BrushTexture는 Gui)로 칠함. 진행 파일엔 칠한 기록만 (열 때 다시 그림). 화면이 직접 연 도안은 IPuzzlePage.PlayRequested로 셸에 넘김 (Id: 파일 경로 · zip 항목으로 고정)
+    - 팔레트: 그림마다의 색은 진행 파일에, 팔레트 목록(PaletteLibrary: 기본 제공 9개 + 사용자 팔레트 추가 · 삭제)은 exe 옆 setting\coloring\palettes.json (PaletteStore). 사용자 팔레트를 골라 쓰는 중이면 색을 고칠 때 그 팔레트에도 저장
 - tests/PuzzleBox.Core.Tests: xUnit
 
 ## 규칙
@@ -42,6 +44,7 @@
 - 2단계 완료: 실루엣/답안, 숨은그림, 틀린그림, 미로찾기
 - 3단계 완료: 지뢰찾기, 직소
 - 4단계 완료: 노노그램, Link-a-Pix, 땅따먹기
+- 5단계: 컬러링 (채우기 · 팔레트 고르기/사용자 팔레트 · 색 추가/삭제/교체 · 브러시 11종 · zip 도안집)
 - 공용 플레이: Play/PlayPageBase(시간·감점·완성·진행 저장), Play/ZoomPanView(확대·이동·그리기 끌기), Core/Play/FindProgress(찾기 퍼즐 진행), Imaging/ScaledImageCache(화면 크기 그림 캐시)
 - 이미지 고정 크기: ImagePreset (정사각형 2520×2520 · 가로 2520×1440 · 세로 1440×2520)
 

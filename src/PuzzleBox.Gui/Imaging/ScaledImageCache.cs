@@ -43,5 +43,8 @@ public sealed class ScaledImageCache : IDisposable
         g.Restore(state);
     }
 
+    /// <summary>원본 그림 내용이 바뀜: 다음 Get에서 다시 그림</summary>
+    public void Reset() => _source = null;
+
     public void Dispose() { _bitmap?.Dispose(); _bitmap = null; }
 }

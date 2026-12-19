@@ -28,5 +28,6 @@
     <ProjectReference Include="..\..\src\PuzzleBox.Nonogram.Core\PuzzleBox.Nonogram.Core.csproj" />
     <ProjectReference Include="..\..\src\PuzzleBox.LinkPix.Core\PuzzleBox.LinkPix.Core.csproj" />
     <ProjectReference Include="..\..\src\PuzzleBox.Territory.Core\PuzzleBox.Territory.Core.csproj" />
+    <ProjectReference Include="..\..\src\PuzzleBox.Coloring.Core\PuzzleBox.Coloring.Core.csproj" />
   </ItemGroup>
 </Project>

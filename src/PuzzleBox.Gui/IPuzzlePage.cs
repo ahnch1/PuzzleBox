@@ -19,6 +19,8 @@ public interface IPuzzlePage
     ProgressDocument? CaptureProgress();
     /// <summary>플레이 화면에서 바꾼 설정을 퍼즐 파일에 저장해 달라는 요청 (PuzzleDocument.Modes가 이미 바뀌어 있음)</summary>
     event Action<PuzzleDocument>? SaveRequested;
+    /// <summary>화면이 직접 만든 퍼즐(예: 컬러링 도안 파일)을 셸에서 이 종류로 열어 달라는 요청 (저장된 진행 찾기 · 자동 저장)</summary>
+    event Action<PuzzleDocument>? PlayRequested;
     /// <summary>창을 닫아도 되는지</summary>
     bool ConfirmClose();
     void Shutdown();

@@ -47,6 +47,7 @@
     <ProjectReference Include="..\PuzzleBox.Minesweeper.Gui\PuzzleBox.Minesweeper.Gui.csproj" />
     <ProjectReference Include="..\PuzzleBox.Territory.Gui\PuzzleBox.Territory.Gui.csproj" />
     <ProjectReference Include="..\PuzzleBox.Maze.Gui\PuzzleBox.Maze.Gui.csproj" />
+    <ProjectReference Include="..\PuzzleBox.Coloring.Gui\PuzzleBox.Coloring.Gui.csproj" />
   </ItemGroup>
 
   <!-- setting 폴더를 exe 옆으로 복사 -->
