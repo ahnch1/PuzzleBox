@@ -4,7 +4,7 @@ using PuzzleBox.Gui.Imaging;
 namespace PuzzleBox.Minesweeper.Gui;
 
 /// <summary>
-/// 지뢰찾기 그리기: 덮개(실루엣/원본) 위에 닫힌 칸 음영 · 격자, 연 칸에는 답안 이미지, 숫자 · 깃발 · 터진 지뢰.
+/// 지뢰찾기 그리기: 덮개(실루엣/원본) 위에 닫힌 칸 음영 · 격자, 연 칸에는 답안 이미지, 숫자 · 깃발 · 터진 지뢰 (네온 아이콘 MinesIcons).
 /// 연 칸 영역은 칸 상태가 바뀔 때만 다시 만듦
 /// </summary>
 public sealed class MinesRenderer : IDisposable
@@ -76,25 +76,56 @@ public sealed class MinesRenderer : IDisposable
 
     void DrawMarks(Graphics g, MinesweeperGame game, int alpha, float px, bool showMines)
     {
-        float unit = Math.Min(_cw, _ch);
-        using var font = new Font("Segoe UI", Math.Max(6, unit * 0.55f), FontStyle.Bold, GraphicsUnit.Pixel);
-        using var plate = new SolidBrush(Color.FromArgb(alpha * 150 / 255, 255, 255, 255));
-        using var center = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center };
+        using var m = g.Transform;
+        float sx = m.Elements[0], sy = m.Elements[3], tx = m.Elements[4], ty = m.Elements[5];
+        int icon = (int)(Math.Min(_cw * sx, _ch * sy) * 0.94f);   // 화면에서 아이콘 크기 (칸보다 살짝 작게)
+        var view = g.VisibleClipBounds;
         for (int i = 0; i < _cols * _rows; i++)
         {
             var r = CellRect(i);
+            if (!r.IntersectsWith(view)) continue;   // 확대해서 화면 밖인 칸
             var state = game[i];
-            if (state == CellState.Open && game.Count(i) > 0 && px >= 9)
+            int kind = state switch
             {
-                var dot = RectangleF.Inflate(r, -unit * 0.18f, -unit * 0.18f);
-                g.FillEllipse(plate, dot);
-                using var b = new SolidBrush(Color.FromArgb(alpha, NumberColors[game.Count(i)]));
-                g.DrawString(game.Count(i).ToString(), font, b, r, center);
+                CellState.Open when game.Count(i) > 0 => game.Count(i),
+                CellState.Flag => MinesIcons.Flag,
+                CellState.Exploded => MinesIcons.Bomb,
+                CellState.Hidden when showMines && game.Field?.Mines[i] == true => MinesIcons.Bomb,
+                _ => 0,
+            };
+            if (kind == 0) continue;
+            int a = state == CellState.Hidden ? alpha * 170 / 255 : alpha;   // 진 뒤 보여 주는 지뢰는 옅게
+            if (state == CellState.Exploded)
+                using (var red = new SolidBrush(Color.FromArgb(alpha * 150 / 255, 231, 76, 60))) g.FillRectangle(red, r);
+            var bmp = MinesIcons.Get(kind, icon);
+            if (bmp == null) { DrawFallback(g, game, i, r, kind, a, px); continue; }
+            var st = g.Save();
+            g.ResetTransform();
+            var dest = new Rectangle((int)Math.Round(r.X * sx + tx + (r.Width * sx - icon) / 2), (int)Math.Round(r.Y * sy + ty + (r.Height * sy - icon) / 2), icon, icon);
+            if (a >= 255) g.DrawImage(bmp, dest);
+            else
+            {
+                using var attr = new System.Drawing.Imaging.ImageAttributes();
+                attr.SetColorMatrix(new System.Drawing.Imaging.ColorMatrix { Matrix33 = a / 255f });
+                g.DrawImage(bmp, dest, 0, 0, bmp.Width, bmp.Height, GraphicsUnit.Pixel, attr);
             }
-            else if (state == CellState.Flag) DrawFlag(g, r, unit, alpha);
-            else if (state == CellState.Exploded) DrawMine(g, r, unit, Color.FromArgb(alpha, 231, 76, 60));
-            else if (showMines && state == CellState.Hidden && game.Field?.Mines[i] == true) DrawMine(g, r, unit, Color.FromArgb(alpha, 60, 60, 60));
+            g.Restore(st);
         }
+    }
+
+    /// <summary>아이콘이 너무 작거나 없을 때: 숫자 · 깃발 · 지뢰를 직접 그림</summary>
+    void DrawFallback(Graphics g, MinesweeperGame game, int i, RectangleF r, int kind, int alpha, float px)
+    {
+        float unit = Math.Min(_cw, _ch);
+        if (kind == MinesIcons.Flag) { DrawFlag(g, r, unit, alpha); return; }
+        if (kind == MinesIcons.Bomb) { DrawMine(g, r, unit, Color.FromArgb(alpha, game[i] == CellState.Exploded ? Color.FromArgb(231, 76, 60) : Color.FromArgb(60, 60, 60))); return; }
+        if (px < 9) return;
+        using var font = new Font("Segoe UI", Math.Max(6, unit * 0.55f), FontStyle.Bold, GraphicsUnit.Pixel);
+        using var plate = new SolidBrush(Color.FromArgb(alpha * 150 / 255, 255, 255, 255));
+        using var center = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center };
+        g.FillEllipse(plate, RectangleF.Inflate(r, -unit * 0.18f, -unit * 0.18f));
+        using var b = new SolidBrush(Color.FromArgb(alpha, NumberColors[kind]));
+        g.DrawString(kind.ToString(), font, b, r, center);
     }
 
     static void DrawFlag(Graphics g, RectangleF r, float unit, int alpha)

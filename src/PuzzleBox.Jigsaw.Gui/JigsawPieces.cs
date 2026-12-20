@@ -1,9 +1,10 @@
 using System.Drawing.Drawing2D;
+using PuzzleBox.Gui.Imaging;
 
 namespace PuzzleBox.Jigsaw.Gui;
 
 /// <summary>
-/// 조각 그림 미리 만들기: 외곽선으로 잘라 RenderScale 배율로 저장 (그릴 때는 크기만 바꿔 빠르게).
+/// 조각 그림 미리 만들기: 외곽선으로 잘라 테두리를 살짝 돋게(Emboss) 해서 RenderScale 배율로 저장 (그릴 때는 크기만 바꿔 빠르게).
 /// 답안이 있으면 답안 조각도 만들어 고정된 조각에 씀 (기획서 4: 조각이 제자리에 고정될 때 공개)
 /// </summary>
 public sealed class JigsawPieces : IDisposable
@@ -56,6 +57,7 @@ public sealed class JigsawPieces : IDisposable
             brush.TranslateTransform(-(float)hx, -(float)hy);
             g.FillPath(brush, path);
         }
+        Emboss.DrawPath(g, path, (float)Math.Min(cut.CellWidth, cut.CellHeight) * 0.045f);   // 테두리가 살짝 돋아 보이게
         using (var dark = new Pen(Color.FromArgb(110, 0, 0, 0), 2.2f / s)) g.DrawPath(dark, path);
         using (var light = new Pen(Color.FromArgb(70, 255, 255, 255), 1f / s)) g.DrawPath(light, path);
         return bmp;

@@ -10,6 +10,7 @@ namespace PuzzleBox.Gui.Board;
 ///   탭(클릭) → CellClicked, 끌어서 다른 칸에 놓기 → CellDragged
 ///   보기: 제자리 표시, 반투명 가이드, 원본 보기, 자리별 답안 공개, 완성
 ///   답안 공개 · 완성은 실루엣에서 답안으로 서서히 번짐 (기획서 4.3)
+///   타일 테두리는 살짝 돋아 보이게 (Emboss, 완성하면 평평한 그림 전체)
 /// 그리기 속도를 위해 화면 크기로 줄인 이미지를 캐시해 1:1로 잘라 그린다.
 /// </summary>
 public sealed class TileBoardView : Control
@@ -200,6 +201,7 @@ public sealed class TileBoardView : Control
         float a = _scaledAnswer != null && _alpha != null && pos < _alpha.Length ? _alpha[pos] : 0;
         if (a < 1) DrawTile(g, pos, dest);
         if (a > 0) DrawFaded(g, _scaledAnswer!, dest, SourceRect(pos), a);   // 답안은 자리 기준
+        Emboss.DrawRect(g, dest);   // 테두리가 살짝 돋아 보이게
     }
 
     void DrawTile(Graphics g, int pos, Rectangle dest)

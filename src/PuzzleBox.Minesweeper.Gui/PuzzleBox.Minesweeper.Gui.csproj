@@ -3,6 +3,7 @@
     지뢰찾기 화면 (Windows · WinForms, 엔진은 PuzzleBox.Minesweeper.Core)
       MinesweeperModule    셸에 붙이는 진입점 (IPuzzleModule, 셸이 자동 검색)
       MinesweeperPage      플레이 화면 (IPuzzlePage)
+      MinesIcons           네온 아이콘 (Icons/*.png)
   -->
   <PropertyGroup>
     <TargetFramework>net8.0-windows</TargetFramework>
@@ -12,6 +13,11 @@
 
   <ItemGroup>
     <Using Include="PuzzleBox.Gui" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- 네온 아이콘 (doc/minesweeper_neon_icons를 256px로 줄인 것): 리소스 이름 PuzzleBox.Minesweeper.Gui.Icons.<이름>.png -->
+    <EmbeddedResource Include="Icons\*.png" />
   </ItemGroup>
 
   <ItemGroup>
