@@ -3,7 +3,7 @@ using System.Drawing.Drawing2D;
 namespace PuzzleBox.Gui.Play;
 
 /// <summary>
-/// 확대 · 이동 그림 보기 (숨은그림 · 틀린그림 공용, 기획서 3.6 확대 · 이동).
+/// 확대 · 이동 그림 보기 (미로 · 지뢰찾기 · 컬러링 공용, 기획서 3.6 확대 · 이동).
 ///   휠: 커서 위치 기준 확대 · 축소 (ZoomLocked면 안 함), 끌기: 이동, 클릭(탭): ImageClicked(이미지 좌표)
 ///   PaintOverlay: 그림 위에 표시 (찾은 곳 동그라미 등) — ToScreen 또는 ImageTransform으로 좌표 변환
 ///   StrokeStart가 true를 돌려준 끌기는 이동 대신 그리기 (미로 경로): StrokeMove · StrokeEnd

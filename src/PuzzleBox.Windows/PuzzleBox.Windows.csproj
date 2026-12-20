@@ -42,8 +42,6 @@
     <ProjectReference Include="..\PuzzleBox.Jigsaw.Gui\PuzzleBox.Jigsaw.Gui.csproj" />
     <ProjectReference Include="..\PuzzleBox.Nonogram.Gui\PuzzleBox.Nonogram.Gui.csproj" />
     <ProjectReference Include="..\PuzzleBox.LinkPix.Gui\PuzzleBox.LinkPix.Gui.csproj" />
-    <ProjectReference Include="..\PuzzleBox.HiddenObject.Gui\PuzzleBox.HiddenObject.Gui.csproj" />
-    <ProjectReference Include="..\PuzzleBox.SpotDiff.Gui\PuzzleBox.SpotDiff.Gui.csproj" />
     <ProjectReference Include="..\PuzzleBox.Minesweeper.Gui\PuzzleBox.Minesweeper.Gui.csproj" />
     <ProjectReference Include="..\PuzzleBox.Territory.Gui\PuzzleBox.Territory.Gui.csproj" />
     <ProjectReference Include="..\PuzzleBox.Maze.Gui\PuzzleBox.Maze.Gui.csproj" />

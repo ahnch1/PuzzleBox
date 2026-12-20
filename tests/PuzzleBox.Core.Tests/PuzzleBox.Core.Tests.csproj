@@ -20,8 +20,6 @@
     <ProjectReference Include="..\..\src\PuzzleBox.Core\PuzzleBox.Core.csproj" />
     <ProjectReference Include="..\..\src\PuzzleBox.Rotation.Core\PuzzleBox.Rotation.Core.csproj" />
     <ProjectReference Include="..\..\src\PuzzleBox.Sliding.Core\PuzzleBox.Sliding.Core.csproj" />
-    <ProjectReference Include="..\..\src\PuzzleBox.HiddenObject.Core\PuzzleBox.HiddenObject.Core.csproj" />
-    <ProjectReference Include="..\..\src\PuzzleBox.SpotDiff.Core\PuzzleBox.SpotDiff.Core.csproj" />
     <ProjectReference Include="..\..\src\PuzzleBox.Maze.Core\PuzzleBox.Maze.Core.csproj" />
     <ProjectReference Include="..\..\src\PuzzleBox.Minesweeper.Core\PuzzleBox.Minesweeper.Core.csproj" />
     <ProjectReference Include="..\..\src\PuzzleBox.Jigsaw.Core\PuzzleBox.Jigsaw.Core.csproj" />

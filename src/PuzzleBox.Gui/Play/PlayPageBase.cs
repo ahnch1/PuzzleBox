@@ -22,7 +22,7 @@ public abstract partial class PlayPageBase : UserControl, IPuzzlePage
     Bitmap? _display, _answer, _original;
     TimeSpan _elapsed;
     bool _completed;
-    string? _unplayable;   // 이 종류로 플레이할 수 없는 이유 (예: 숨은그림 아이템 없음)
+    string? _unplayable;   // 이 종류로 플레이할 수 없는 이유 (예: 이미지가 너무 작음)
     readonly string _emptyText;
     JsonObject _settings = new();
     ulong _seed;
@@ -57,7 +57,7 @@ public abstract partial class PlayPageBase : UserControl, IPuzzlePage
     protected virtual IEnumerable<ToolStripItem> GameMenuItems() => [];
     /// <summary>보기 메뉴 항목 (확대 · 축소 항목 위에)</summary>
     protected virtual IEnumerable<ToolStripItem> ViewMenuItems() => [];
-    /// <summary>'새로 섞기'를 쓰는 종류인지 (숨은그림처럼 섞을 것이 없으면 false)</summary>
+    /// <summary>'새로 섞기'를 쓰는 종류인지 (섞을 것이 없으면 false)</summary>
     protected virtual bool CanReshuffle => true;
 
     // 하위 클래스 필드가 준비된 뒤 만들도록 처음 쓸 때 만든다
@@ -101,7 +101,7 @@ public abstract partial class PlayPageBase : UserControl, IPuzzlePage
     /// <summary>완성 · 다시 시작</summary>
     protected abstract void OnCompletedChanged(bool completed);
 
-    /// <summary>플레이어가 볼 그림. 기본: 답안이 있으면 실루엣, 없으면 원본 (숨은그림은 아이템 합성)</summary>
+    /// <summary>플레이어가 볼 그림. 기본: 답안이 있으면 실루엣, 없으면 원본</summary>
     protected virtual Bitmap CreateDisplay(PuzzleDocument puzzle, Bitmap original, Bitmap? answer) =>
         answer != null && puzzle.Silhouette.Kind != SilhouetteKind.None
             ? Silhouette.Render(original, puzzle.Silhouette)

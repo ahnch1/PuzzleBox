@@ -30,7 +30,7 @@ public sealed class QuickPlayForm : Form
     readonly Label _fitInfo = new() { AutoSize = true, ForeColor = Theme.Muted, MaximumSize = new Size(260, 0) };
     readonly Panel _optionsHost = new() { AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink, MinimumSize = new Size(260, 10) };
     readonly CheckBox _save = new() { Text = "퍼즐 파일로도 저장 (다음에 이어 하기)", AutoSize = true, Margin = new Padding(3, 14, 3, 4) };
-    readonly Label _answerName = new() { AutoSize = true, ForeColor = Theme.Muted, MaximumSize = new Size(260, 0), Text = "없음 (틀린그림 · 실루엣에 씀)" };
+    readonly Label _answerName = new() { AutoSize = true, ForeColor = Theme.Muted, MaximumSize = new Size(260, 0), Text = "없음 (실루엣에 씀)" };
     readonly Button _clearAnswer = new() { Text = "빼기", AutoSize = true, Enabled = false };
     Bitmap _image;
     Bitmap? _answer;   // 답안 (선택): 원본과 같은 자르기로
@@ -151,7 +151,7 @@ public sealed class QuickPlayForm : Form
         _answer?.Dispose();
         _answer = answer;
         _clearAnswer.Enabled = answer != null;
-        _answerName.Text = answer == null ? "없음 (틀린그림 · 실루엣에 씀)" : $"{Path.GetFileName(path)}  ({answer.Width}×{answer.Height})";
+        _answerName.Text = answer == null ? "없음 (실루엣에 씀)" : $"{Path.GetFileName(path)}  ({answer.Width}×{answer.Height})";
         if (answer != null && answer.Width * _image.Height != answer.Height * _image.Width)
             _answerName.Text += "\n⚠ 원본과 비율이 달라 어긋날 수 있음";
     }

@@ -17,7 +17,7 @@
   - 퍼즐 파일 하나를 모든 종류로 플레이: 파일을 열면 지금 화면의 종류로, 탐색 막대에서 종류를 바꾸면 같은 퍼즐이 그 종류로 열림
   - 퍼즐 시작 두 가지: 퍼즐 파일 열기(Ctrl+O) / 이미지로 플레이(Ctrl+I, Gui/Editor/QuickPlayForm: 자르기 · 크기 · 맞춤 · 종류 · 종류별 설정 · 답안(선택) → 바로 플레이, '퍼즐 파일로도 저장' 선택). 끌어 놓기도 둘 다. 저장 안 한 퍼즐(MainForm._unsaved)은 진행 파일을 남기지 않고, 설정 저장 요청 때 파일로 저장할지 물음
 - 퍼즐 종류별 한 쌍: PuzzleBox.<종류>.Core (규칙·생성·판정) + PuzzleBox.<종류>.Gui (화면)
-  - Rotation, Sliding, Jigsaw, Nonogram, LinkPix, HiddenObject, SpotDiff, Minesweeper, Territory, Maze, Coloring
+  - Rotation, Sliding, Jigsaw, Nonogram, LinkPix, Minesweeper, Territory, Maze, Coloring
   - Coloring(컬러링): 도안(이미지 · zip 도안집 · 퍼즐 파일)을 채우기(LineArt: 선으로 막힌 영역) · 브러시(MyNote 브러시를 System.Drawing으로: Brushes/BrushCatalog · StrokeSampler는 Core, BrushPainter · BrushTexture는 Gui)로 칠함. 진행 파일엔 칠한 기록만 (열 때 다시 그림). 화면이 직접 연 도안은 IPuzzlePage.PlayRequested로 셸에 넘김 (Id: 파일 경로 · zip 항목으로 고정)
     - 팔레트: 그림마다의 색은 진행 파일에, 팔레트 목록(PaletteLibrary: 기본 제공 9개 + 사용자 팔레트 추가 · 삭제)은 exe 옆 setting\coloring\palettes.json (PaletteStore). 사용자 팔레트를 골라 쓰는 중이면 색을 고칠 때 그 팔레트에도 저장
 - tests/PuzzleBox.Core.Tests: xUnit
@@ -30,7 +30,7 @@
 - 모드 Id(IPuzzleMode.Id)는 파일에 저장되므로 함부로 바꾸지 않음. 바꿀 때는 Core/Modes/ModeIds.Renamed에 예전 Id → 새 Id를 넣고 Format을 올림 (예: picross → nonogram, 형식 3). 파일 구조가 바뀌면 Format 버전을 올리고 변환
 - 퍼즐 파일은 종류에 묶이지 않음: 이미지(원본·답안)가 기본, 종류별 설정은 PuzzleDocument.Modes[모드 Id] (형식 2. 형식 1의 ModeData는 불러올 때 변환)
   - 화면은 Options(puzzle)로 자기 설정만 읽고, 없으면 기본값으로 플레이 (필요한 데이터는 플레이할 때 생성). 정말 못 하면 Unplayable에서 이유를 돌려줌
-  - 퍼즐 파일에는 이미지와 설정값만: 이미지·설정·시드로 만들 수 있는 데이터(픽셀 칸, 경로, 모양 마스크, 다른 곳 영역, 적·장애물 배치 …)는 저장하지 않고 플레이할 때 StartNew/Restore에서 Settings · Seed로 생성 (숨은그림 아이템 이미지·배치는 예외: 직접 만든 내용)
+  - 퍼즐 파일에는 이미지와 설정값만: 이미지·설정·시드로 만들 수 있는 데이터(픽셀 칸, 경로, 모양 마스크, 적·장애물 배치 …)는 저장하지 않고 플레이할 때 StartNew/Restore에서 Settings · Seed로 생성
   - 설정은 에디터(ModeOptionsEditor)와 플레이 화면 맨 위 설정 줄(PlaySettingsBar) 둘 다에서 바꿈. 화면 훅: NormalizeSettings · ShowSettings · ReadSettings. '새 퍼즐'(새로 섞기)에서 파일 설정과 다르면 파일에도 저장할지 물음 → 셸이 연 파일에 저장 (IPuzzlePage.SaveRequested)
   - 진행 파일에 그 판의 Settings · Seed도 저장 (이어 하기 때 같은 판을 다시 생성)
   - 진행 파일은 퍼즐 Id + 모드 Id마다 하나 (saves\{퍼즐 Id}.{모드 Id}.pzsave)
@@ -42,11 +42,11 @@
 ## 진행 상황 (기획서 8.1)
 
 - 1단계 완료: 공통 뼈대, 기본 에디터, 회전, 슬라이딩
-- 2단계 완료: 실루엣/답안, 숨은그림, 틀린그림, 미로찾기
+- 2단계 완료: 실루엣/답안, 미로찾기 (숨은그림 · 틀린그림은 제거)
 - 3단계 완료: 지뢰찾기, 직소
 - 4단계 완료: 노노그램, Link-a-Pix, 땅따먹기
 - 5단계: 컬러링 (채우기 · 팔레트 고르기/사용자 팔레트 · 색 추가/삭제/교체 · 브러시 11종 · zip 도안집)
-- 공용 플레이: Play/PlayPageBase(시간·감점·완성·진행 저장), Play/ZoomPanView(확대·이동·그리기 끌기), Core/Play/FindProgress(찾기 퍼즐 진행), Imaging/ScaledImageCache(화면 크기 그림 캐시)
+- 공용 플레이: Play/PlayPageBase(시간·감점·완성·진행 저장), Play/ZoomPanView(확대·이동·그리기 끌기), Imaging/ScaledImageCache(화면 크기 그림 캐시)
 - 이미지 고정 크기: ImagePreset (정사각형 2520×2520 · 가로 2520×1440 · 세로 1440×2520)
 
 ## 새 퍼즐 종류 추가
